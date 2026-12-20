@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TokenDB.Domain/TokenDB.Domain.csproj" />
+    <Project Path="src/TokenDB.Adapters.Abstractions/TokenDB.Adapters.Abstractions.csproj" />
+    <Project Path="src/TokenDB.Adapters.SqlServer/TokenDB.Adapters.SqlServer.csproj" />
+    <Project Path="src/TokenDB.Application/TokenDB.Application.csproj" />
+    <Project Path="src/TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
+    <Project Path="src/TokenDB.Host/TokenDB.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TokenDB.UnitTests/TokenDB.UnitTests.csproj" />
+  </Folder>
+</Solution>

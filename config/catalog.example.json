@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "hr",
+      "provider": "SqlServer",
+      "secretReference": "TOKENDB_DB_HR",
+      "tables": [
+        {
+          "id": "employee",
+          "schema": "dbo",
+          "name": "approved_employee",
+          "columns": [
+            { "name": "nik", "action": "TOKENIZE", "group": "NIK" },
+            { "name": "department", "action": "ALLOW" },
+            { "name": "salary", "action": "DENY" }
+          ]
+        }
+      ]
+    }
+  ]
+}

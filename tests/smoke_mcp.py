@@ -1,0 +1,87 @@
+"""Check the built TokenDB host through MCP stdio using only Python's standard library."""
+
+import json
+import os
+from pathlib import Path
+import queue
+import subprocess
+import sys
+import threading
+
+
+def collect(stream, output):
+    """Membaca stdout di thread latar. Contoh: satu baris JSON-RPC masuk antrean."""
+    for line in stream:
+        output.put(line)
+    output.put(None)
+
+
+def send(process, message):
+    """Menulis satu baris JSON-RPC. Contoh: kirim notifications/initialized tanpa menunggu balasan."""
+    process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+    process.stdin.flush()
+
+
+def request(process, output, request_id, method, params):
+    """Mengirim permintaan, lalu membaca balasan dengan ID yang sama. Contoh: tools/list mengembalikan nama tool."""
+    send(process, {"id": request_id, "method": method, "params": params})
+    line = output.get(timeout=30)
+    assert line is not None, "Host closed stdout before responding"
+    response = json.loads(line)
+    assert response.get("id") == request_id and "result" in response, response
+    return response["result"]
+
+
+def main():
+    """Menjalankan discovery memakai katalog contoh. Contoh: list_tables untuk hr mengembalikan employee."""
+    root = Path(__file__).resolve().parents[1]
+    host = root / "src/TokenDB.Host/bin/Debug/net10.0/TokenDB.Host.dll"
+    env = {**os.environ, "TOKENDB_CATALOG_PATH": str(root / "config/catalog.example.json")}
+    live = sys.argv[1:] == ["--live"]
+    if live:
+        assert env.get("TOKENDB_DB_HR"), "Set TOKENDB_DB_HR to the synthetic fixture connection first"
+    else:
+        env["TOKENDB_DB_HR"] = "InvalidConnectionProperty=SECRET_CANARY"
+    output = queue.Queue()
+    with subprocess.Popen(["dotnet", str(host)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, encoding="utf-8", env=env) as process:
+        reader = threading.Thread(target=collect, args=(process.stdout, output), daemon=True)
+        reader.start()
+        try:
+            init = request(process, output, 1, "initialize", {
+                "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": {"name": "TokenDB smoke test", "version": "1"},
+            })
+            assert init["serverInfo"]["name"] == "TokenDB"
+            send(process, {"method": "notifications/initialized"})
+            tools = request(process, output, 2, "tools/list", {})["tools"]
+            assert {tool["name"] for tool in tools} == {"list_sources", "list_tables", "describe_table"}
+            sources = request(process, output, 3, "tools/call", {"name": "list_sources", "arguments": {}})
+            assert sources["structuredContent"] == {"sources": ["hr"]}
+            tables = request(process, output, 4, "tools/call", {"name": "list_tables", "arguments": {"source": "hr"}})
+            assert tables["structuredContent"] == {"tables": ["employee"]}
+            denied = request(process, output, 5, "tools/call", {"name": "describe_table",
+                             "arguments": {"source": "hr", "table": "payroll"}})
+            assert denied["isError"] and denied["structuredContent"] == {"code": "NOT_FOUND"}
+            description = request(process, output, 6, "tools/call", {"name": "describe_table",
+                                  "arguments": {"source": "hr", "table": "employee"}})
+            if live:
+                assert not description.get("isError")
+                columns = description["structuredContent"]["columns"]
+                assert [(col["name"], col["type"], col["action"]) for col in columns] == [
+                    ("nik", "string", "TOKENIZE"), ("department", "string", "ALLOW")]
+                assert columns[0]["tokenGroup"] == "NIK"
+            else:
+                assert description["isError"] and description["structuredContent"] == {"code": "METADATA_UNAVAILABLE"}
+                assert "SECRET_CANARY" not in json.dumps(description)
+            process.stdin.close()
+            assert process.wait(timeout=5) == 0
+            assert not process.stderr.read(), "Host wrote unexpected stderr output"
+        finally:
+            if process.poll() is None:
+                process.kill()
+    print("MCP stdio smoke passed" + (" (live SQL Server)" if live else " (synthetic failure)"))
+
+
+if __name__ == "__main__":
+    main()

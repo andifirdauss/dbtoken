@@ -1,0 +1,44 @@
+# Perjalanan pengembangan TokenDB
+
+Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekatan yang dihindari, hasil verifikasi, dan pekerjaan yang masih terbuka.
+
+## Fase 1 — Fondasi MCP dan penemuan skema SQL Server
+
+### Temuan awal
+
+- Repositori awal berisi `PLAN.md`, `README.md`, dan lisensi. Belum ada implementasi.
+- SDK .NET 10.0.400 tersedia. Target proyek tetap `net10.0`.
+- Docker Engine tidak aktif pada pemeriksaan awal. Docker Desktop kemudian diaktifkan untuk menjalankan pengujian SQL Server langsung.
+- NuGet menyediakan versi stabil MCP SDK 2.5.0, SqlClient 8.0.0, MySqlConnector 3.0.0, dan Oracle.ManagedDataAccess.Core 23.26.401. Kompatibilitas paket yang belum dipasang belum diverifikasi.
+
+### Keputusan dan pendekatan yang dihindari
+
+- Mulai dengan MCP stdio. Satu proses melayani satu klien lokal yang diberi akses ke daftar sumber dalam konfigurasinya. Autentikasi transport jarak jauh dan scope analisis menyusul pada fase terkait.
+- Discovery hanya menampilkan nama yang disetujui dalam konfigurasi. Skema dan tipe kolom diverifikasi lewat katalog SQL Server dengan parameter bertipe. Belum ada tool pembacaan baris atau SQL bebas.
+- Konfigurasi kosong berarti tidak ada akses. Connection string berasal dari environment proses; tidak disimpan di konfigurasi JSON.
+- `list_sources` dan `list_tables` membaca katalog izin statis agar tidak melakukan pemindaian database. `describe_table` mencocokkan nama dengan kapitalisasi persis dan menolak hasil parsial saat kolom yang disetujui hilang. Kolom `DENY` dan kolom di luar katalog tidak ditampilkan.
+- SDK Source Link untuk GitHub menolak commit ID SHA-256 yang dipakai repo. Source Link dinonaktifkan di build; format Git tidak diubah.
+- Restore pertama melaporkan `NU1903` pada dependensi transitif `Microsoft.Bcl.Cryptography` 10.0.15. Versi 10.0.16 dipasang eksplisit. Audit ulang tidak melaporkan paket rentan.
+- xUnit v3 4.0.4 memakai Microsoft.Testing.Platform. `global.json` memilih runner tersebut setelah pengujian lewat VSTest gagal pada .NET 10.
+
+### Perubahan
+
+- Menambahkan solution .NET 10, host MCP SDK 2.5.0, adapter Microsoft.Data.SqlClient 8.0.0, katalog JSON, dan registrasi layanan melalui DI.
+- Menambahkan `list_sources`, `list_tables`, dan `describe_table`, termasuk tipe tampilan string untuk kolom `TOKENIZE` serta kode error yang tidak meneruskan pesan driver.
+- Menambahkan contoh katalog, instruksi lokal, tes unit, smoke test stdio, dan fixture SQL Server sintetis.
+- Menetapkan di `AGENTS.md`: setiap fungsi, termasuk helper, konstruktor, dan tes, memiliki komentar sederhana tentang tujuan, cara kerja, dan contoh. C# menggunakan XML `<summary>`.
+
+### Verifikasi
+
+- `dotnet build TokenDB.slnx`: berhasil, 0 warning, 0 error. Restore mengonfirmasi kompatibilitas paket MCP dan SqlClient dengan target `net10.0`.
+- `dotnet test --solution TokenDB.slnx --no-build`: 9 lulus, 0 gagal, 0 dilewati.
+- `python tests/smoke_mcp.py`: lulus. MCP stdio berhasil inisialisasi, menjalankan discovery, menolak tabel di luar daftar izin, dan menyembunyikan nilai uji dari pesan kegagalan koneksi. Tidak ada keluaran stderr.
+- `dotnet list TokenDB.slnx package --vulnerable --include-transitive`: tidak ada temuan dari sumber NuGet yang diperiksa.
+- `python tests/smoke_mcp.py --live`: lulus pada SQL Server 2022 Developer 16.0.4335.5 di Docker (digest `sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff`). `describe_table` menampilkan `nik` sebagai string grup `NIK` serta `department`; `salary` dan `internal_note` tidak muncul.
+- Akun uji memiliki `SELECT` pada `dbo.approved_employee`, tanpa `SELECT` pada tabel dasar atau `INSERT` pada view. Kontainer hanya terikat ke loopback, memakai kredensial sementara, dan sudah dihapus setelah tes.
+
+### Status dan tindak lanjut
+
+- Fase 1 selesai. Lanjut Fase 2: model kebijakan, scope analisis, dan penyimpanan token dua arah di memori.
+- Aturan commit per fase dicatat di `AGENTS.md`: `[PATCH]`, `[FEAT]`, `[FIX]`, atau `[MERGE]`. Commit merge mencantumkan branch sumber, branch tujuan, dan poin perubahan.
+- Kecocokan driver MariaDB dan Oracle belum diuji; nomor versi awal perlu ditinjau kembali pada fase implementasinya.
