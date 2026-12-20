@@ -13,6 +13,8 @@ Gateway MCP untuk SQL Server, MariaDB, dan Oracle. `list_sources`, `list_tables`
 
 Panggil `create_scope`, lalu kirim `scopeId` bersama `query` ke `query_data`. Contoh isi `query`: `{"source":"hr","table":"employee","columns":["nik","department"],"limit":100}`. Untuk menindaklanjuti token di tabel `attendance`, tambahkan filter `{"column":"employee_nik","operator":"eq","value":"NIK_1","valueKind":"token"}`. Gunakan token yang benar-benar diterima dari scope yang sama. Tidak ada pengurutan atau pagination. Filter hanya mendukung kesetaraan string persis; kolom `TOKENIZE` tidak menerima nilai asli.
 
+`execute_sql` sementara mendukung proyeksi sederhana khusus sumber SQL Server, misalnya `SELECT nik, department FROM employee`. Pakai ID tabel katalog, bukan nama fisik database. Untuk filter token, gunakan `query_data`.
+
 ## Verifikasi
 
 ```powershell

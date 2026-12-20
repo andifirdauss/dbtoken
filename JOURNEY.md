@@ -88,3 +88,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Verifikasi: build bersih; `powershell -NoProfile -File tests/redis_docker.ps1` lulus 19 tes. Skenario Redis meliputi dua koneksi independen, alokasi paralel, kuota bersama, round-trip, penutupan lintas koneksi, perubahan versi, penolakan tenant lain, TTL, serta penolakan saat koneksi dilepas. Smoke stdio sintetis juga lulus. Redis uji hanya loopback dan kontainer dihapus.
 - `python tests/https_docker.py` lulus pada dua proses HTTPS terpisah dengan issuer JWT sintetis dan Redis TLS. JWT valid membuka discovery sesuai klaim; tanpa token atau audience salah ditolak. Tenant lain tidak bisa menutup scope; pemilik bisa menutupnya di proses kedua dan proses pertama melihat scope kedaluwarsa. Setelah Redis dihentikan, pembuatan scope gagal tertutup. Sertifikat sementara tidak dipasang di trust store OS.
 - Batching Redis tetap pekerjaan performa: implementasi saat ini melakukan satu operasi sinkron per nilai. Round-trip token lintas koneksi dibuktikan oleh suite Redis, sedangkan lintas proses HTTPS dibuktikan pada lifecycle scope.
+
+## Fase 8 — AST, lineage, dan administrasi (checkpoint)
+
+- `execute_sql` sekarang menerima subset proyeksi SQL Server dengan ScriptDom 180.154.0. AST memetakan nama kolom dan ID tabel langsung ke query terstruktur; teks SQL klien tidak dikirim ke database. Validasi urutan token mencegah klausa tak didukung terabaikan saat membangun ulang query.
+- Bentuk awal hanya `SELECT kolom[, kolom] FROM tabel` tanpa alias, ekspresi, join, predikat, atau pengurutan. Filter token tetap tersedia melalui `query_data`. MariaDB dan Oracle menolak `execute_sql` pada checkpoint ini.
+- Verifikasi: build bersih; 27 tes lulus dengan Redis Docker; smoke MCP live lulus di ketiga database. SQL Server mengembalikan token yang sama melalui proyeksi AST dan query terstruktur, sedangkan kedua provider lain menolak jalur AST secara eksplisit.
+- Tersisa: parser dan lineage MariaDB/Oracle, UI administrasi, kebijakan lanjutan, dan penerimaan fase lengkap.

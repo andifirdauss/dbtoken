@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <ProjectReference Include="../../src/TokenDB.Application/TokenDB.Application.csproj" />
+    <ProjectReference Include="../../src/TokenDB.Host/TokenDB.Host.csproj" />
     <ProjectReference Include="../../src/TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
     <ProjectReference Include="../../src/TokenDB.Tokenization/TokenDB.Tokenization.csproj" />
   </ItemGroup>

@@ -30,6 +30,7 @@ try
     builder.Services.AddSingleton<IAdapterRegistry, AdapterRegistry>();
     builder.Services.AddScoped<IDiscoveryService, DiscoveryService>();
     builder.Services.AddScoped<IQueryService, QueryService>();
+    builder.Services.AddSingleton<ISqlProjectionParser, SqlProjectionParser>();
     builder.Services.AddSingleton<IQueryAuditSink, StderrQueryAuditSink>();
     builder.Services.AddSingleton<IQueryAdmission, QueryAdmission>();
     if (web is null)
