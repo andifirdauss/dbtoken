@@ -72,9 +72,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Menambahkan panduan publikasi, isolasi proses stdio, grant DB, TLS dan audit pada `docs/deployment.md`. Validasi provider awal menggunakan SQL Server 2022 yang sudah lulus fixture Docker; paritas dua provider lain tetap di Fase 6.
 - Verifikasi: dua benchmark selesai, build tanpa warning, 17 tes lulus, dan publikasi host Release berhasil.
 
-## Fase 6 — Paritas provider (checkpoint)
+## Fase 6 — Paritas provider
 
 - Menambahkan adapter MariaDB melalui MySqlConnector 3.0.0. Metadata dari `information_schema`, identifier dengan backtick, parameter bertipe dan `LIMIT`. Filter `varchar` membandingkan bentuk biner UTF-8 supaya tidak mengikuti kolasi yang mengabaikan kapitalisasi dan spasi.
 - Menjalankan smoke MCP yang sama pada MariaDB 11.4.14 di Docker (`sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0`), dengan akun `SELECT` terbatas pada view sintetis. Discovery, round-trip token, batas payload/sel, penutupan scope, dan audit lulus. Kontainer dihapus. Percobaan awal gagal karena quoting PowerShell saat menyiapkan grant; skrip sekarang mengirim SQL setup melalui stdin.
-- Build bersih, 17 unit test dan smoke sintetis lulus, lalu smoke MariaDB live lulus. Di MariaDB, batas sel saat ini diperiksa setelah driver mematerialisasi nilai; paritas pembatasan alokasi pra-materialisasi masih perlu dituntaskan.
-- Berikutnya: implementasi Oracle, bounded reads lintas provider, lalu jalankan suite live ketiga mesin dan dokumentasikan batasan tipe/grant sebelum menutup MVP. Fase 7–8 belum dimulai.
+- Oracle menggunakan ODP.NET 23.26.401, `ALL_TAB_COLUMNS`, `BindByName`, identifier persis, dan `ROWNUM` bertipe. Bind metadata awal memakai kata yang ditolak Oracle (`ORA-01745`); diganti menjadi `p_owner` dan `p_table`. String kosong yang diperlakukan sebagai NULL oleh Oracle tidak dicocokkan oleh filter `eq`.
+- MariaDB dan Oracle memproyeksikan penanda ukuran dan NULL untuk nilai berlebih sebelum driver menerima isi sel. SQL Server tetap memakai pembacaan berurutan berbatas.
+- Verifikasi akhir: build tanpa warning, 17 unit test dan smoke sintetis lulus. Suite MCP yang sama lulus di SQL Server 2022 16.0.4335.5, MariaDB 11.4.14, dan Oracle Free 23.26.4.0.0 menggunakan akun SELECT terbatas. Kontainer uji dihapus. MVP lokal terverifikasi pada tiga provider; tidak ada publikasi eksternal.

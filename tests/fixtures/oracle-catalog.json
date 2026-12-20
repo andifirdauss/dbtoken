@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "sources": [{
+    "id": "hr", "provider": "Oracle", "secretReference": "TOKENDB_DB_HR",
+    "tables": [
+      {"id":"employee", "schema":"TOKENDATA", "name":"approved_employee", "columns":[
+        {"name":"nik", "action":"TOKENIZE", "group":"NIK"}, {"name":"department", "action":"ALLOW"}, {"name":"salary", "action":"DENY"}]},
+      {"id":"attendance", "schema":"TOKENDATA", "name":"approved_attendance", "columns":[
+        {"name":"employee_nik", "action":"TOKENIZE", "group":"NIK"}, {"name":"status", "action":"ALLOW"}]},
+      {"id":"payload_limits", "schema":"TOKENDATA", "name":"approved_payload_limits", "columns":[
+        {"name":"kind", "action":"ALLOW"}, {"name":"payload", "action":"ALLOW"}]}
+    ]
+  }]
+}

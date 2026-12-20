@@ -4,6 +4,7 @@
     <Project Path="src/TokenDB.Adapters.Abstractions/TokenDB.Adapters.Abstractions.csproj" />
     <Project Path="src/TokenDB.Adapters.SqlServer/TokenDB.Adapters.SqlServer.csproj" />
     <Project Path="src/TokenDB.Adapters.MariaDb/TokenDB.Adapters.MariaDb.csproj" />
+    <Project Path="src/TokenDB.Adapters.Oracle/TokenDB.Adapters.Oracle.csproj" />
     <Project Path="src/TokenDB.Application/TokenDB.Application.csproj" />
     <Project Path="src/TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
     <Project Path="src/TokenDB.Tokenization/TokenDB.Tokenization.csproj" />

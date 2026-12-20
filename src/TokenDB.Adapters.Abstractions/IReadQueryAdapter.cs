@@ -9,5 +9,8 @@ public interface IReadQueryAdapter
 }
 
 public sealed record ReadQuery(CatalogSource Source, CatalogTable Table, IReadOnlyList<CatalogColumn> Columns,
-    IReadOnlyList<ReadFilter> Filters, int Limit);
+    IReadOnlyList<ReadFilter> Filters, int Limit)
+{
+    public IReadOnlyDictionary<string, DatabaseColumn> Metadata { get; init; } = new Dictionary<string, DatabaseColumn>();
+}
 public sealed record ReadFilter(CatalogColumn Column, string Value);

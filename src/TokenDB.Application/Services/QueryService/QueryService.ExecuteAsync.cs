@@ -30,7 +30,7 @@ public sealed partial class QueryService
             foreach (var filter in query.Filters)
                 if (!metadata[filter.Column.Name].ExactText) throw new ScopeException("FILTER_TYPE_UNSUPPORTED");
 
-            await foreach (var row in reader.ReadAsync(query, deadline.Token))
+            await foreach (var row in reader.ReadAsync(query with { Metadata = metadata }, deadline.Token))
             {
                 deadline.Token.ThrowIfCancellationRequested();
                 if (rows.Count >= query.Limit || row.Length != columns.Length) throw new ScopeException("QUERY_UNAVAILABLE");

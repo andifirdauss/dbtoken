@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace TokenDB.Domain;
 
-public enum DatabaseProvider { SqlServer, MariaDb }
+public enum DatabaseProvider { SqlServer, MariaDb, Oracle }
 public enum ColumnAction { Deny, Allow, Tokenize, Redact }
 
 public sealed record CatalogSource(string Id, DatabaseProvider Provider, string SecretReference, IReadOnlyList<CatalogTable> Tables);

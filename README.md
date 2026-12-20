@@ -1,6 +1,6 @@
 # TokenDB
 
-Gateway MCP untuk akses database yang disetujui. Pada SQL Server, `list_sources`, `list_tables`, dan `describe_table` menyediakan discovery; `create_scope` dan `query_data` menyediakan query terstruktur dengan token lokal.
+Gateway MCP untuk SQL Server, MariaDB, dan Oracle. `list_sources`, `list_tables`, dan `describe_table` menyediakan discovery; `create_scope` dan `query_data` menyediakan query terstruktur dengan token lokal.
 
 ## Jalankan lokal
 

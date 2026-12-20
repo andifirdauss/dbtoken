@@ -67,7 +67,7 @@ def main():
             description = request(process, output, 6, "tools/call", {"name": "describe_table",
                                   "arguments": {"source": "hr", "table": "employee"}})
             if live:
-                assert not description.get("isError")
+                assert not description.get("isError"), description
                 columns = description["structuredContent"]["columns"]
                 assert [(col["name"], col["type"], col["action"]) for col in columns] == [
                     ("nik", "string", "TOKENIZE"), ("department", "string", "ALLOW")]

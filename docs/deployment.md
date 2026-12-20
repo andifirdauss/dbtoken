@@ -18,4 +18,12 @@ Pasang runtime ASP.NET Core .NET 10 pada mesin tujuan. Di klien MCP, atur `dotne
 
 ## Validasi awal
 
-SQL Server 2022 Developer 16.0.4335.5 sudah diuji di Docker. Jalankan `powershell -NoProfile -File tests/sqlserver_docker.ps1` setelah build Debug untuk memeriksa discovery, query lintas tabel, batas respons, dan audit menggunakan fixture sintetis. Paritas MariaDB dan Oracle diverifikasi terpisah pada Fase 6.
+Setelah build Debug, jalankan smoke test Docker masing-masing provider. Ketiganya menguji discovery, query lintas tabel, batas sel/respons, penutupan scope, dan audit dengan akun berizin `SELECT` hanya pada view fixture.
+
+| Engine teruji | Perintah | Kolom filter/token |
+|---|---|---|
+| SQL Server 2022 Developer 16.0.4335.5 | `powershell -NoProfile -File tests/sqlserver_docker.ps1` | `varchar`, `nvarchar` |
+| MariaDB 11.4.14 | `powershell -NoProfile -File tests/mariadb_docker.ps1` | `varchar` |
+| Oracle Free 23.26.4.0.0 | `powershell -NoProfile -File tests/oracle_docker.ps1` | `VARCHAR2` |
+
+Di Oracle, gunakan kapitalisasi fisik yang persis, misalnya `EMPLOYEE` untuk identifier yang dibuat tanpa kutip. Oracle menyimpan string kosong `VARCHAR2` sebagai NULL. Tipe lain dapat tersedia untuk proyeksi `ALLOW`, tetapi tipe yang tidak didukung, atau angka yang tidak dapat direpresentasikan oleh driver, gagal tertutup.

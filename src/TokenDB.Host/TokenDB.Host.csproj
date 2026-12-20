@@ -7,6 +7,7 @@
     <ProjectReference Include="../TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
     <ProjectReference Include="../TokenDB.Adapters.SqlServer/TokenDB.Adapters.SqlServer.csproj" />
     <ProjectReference Include="../TokenDB.Adapters.MariaDb/TokenDB.Adapters.MariaDb.csproj" />
+    <ProjectReference Include="../TokenDB.Adapters.Oracle/TokenDB.Adapters.Oracle.csproj" />
     <ProjectReference Include="../TokenDB.Tokenization/TokenDB.Tokenization.csproj" />
     <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

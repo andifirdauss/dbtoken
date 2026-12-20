@@ -16,7 +16,7 @@ public sealed partial class MariaDbAdapter
         await connection.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandTimeout = 30;
-        var columns = string.Join(", ", query.Columns.Select(c => c.Action == ColumnAction.Redact ? "NULL" : Quote(c.Name)));
+        var columns = string.Join(", ", query.Columns.SelectMany(c => Projection(c, query.Metadata[c.Name])));
         var predicates = new List<string>();
         for (var i = 0; i < query.Filters.Count; i++)
         {
@@ -34,8 +34,9 @@ public sealed partial class MariaDbAdapter
             var row = new object?[query.Columns.Count];
             for (var i = 0; i < row.Length; i++)
             {
-                if (await reader.IsDBNullAsync(i, cancellationToken)) continue;
-                var value = reader.GetValue(i);
+                if (reader.GetInt32(i * 2) != 0) throw new ScopeException("CELL_LIMIT_EXCEEDED");
+                if (await reader.IsDBNullAsync(i * 2 + 1, cancellationToken)) continue;
+                var value = reader.GetValue(i * 2 + 1);
                 if (value is string { Length: > 16384 } or byte[] { Length: > 65536 })
                     throw new ScopeException("CELL_LIMIT_EXCEEDED");
                 row[i] = value;
