@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Setup TokenDB</title>
+  <link rel="stylesheet" href="/bootstrap.min.css">
+  <link rel="stylesheet" href="/setup.css">
+</head>
+<body class="bg-body-tertiary">
+<header class="border-bottom bg-body">
+  <div class="container setup-width d-flex align-items-center justify-content-between py-3">
+    <a class="fw-bold fs-5 text-body text-decoration-none" href="#main">TokenDB</a>
+    <span class="badge text-bg-primary rounded-pill">Setup lokal</span>
+  </div>
+</header>
+<main id="main" class="container setup-width py-4 py-md-5">
+  <div class="mb-4">
+    <p class="text-primary fw-semibold mb-2">DATABASE GATEWAY</p>
+    <h1 class="display-6 fw-semibold mb-2">Atur akses database</h1>
+    <p class="text-body-secondary mb-3">Pilih tabel, tinjau aturan masking, lalu hubungkan klien MCP.</p>
+    <nav aria-label="Langkah setup" class="nav nav-pills gap-1">
+      <a class="nav-link" href="#connection">Koneksi</a><a class="nav-link" href="#inventory">Scan &amp; AI</a>
+      <a class="nav-link" href="#profile">Profil</a><a class="nav-link" href="#client">Klien MCP</a>
+    </nav>
+  </div>
+  <section id="connection" class="card shadow-sm mb-4" aria-labelledby="connection-title">
+    <div class="card-body p-3 p-md-4">
+      <h2 id="connection-title" class="h5 mb-3"><span class="badge text-bg-primary me-2">1</span>Tambahkan tabel</h2>
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-4"><label for="provider" class="form-label">Database</label><select id="provider" class="form-select"><option>SqlServer</option><option>MariaDb</option><option>Oracle</option></select></div>
+        <div class="col-sm-6 col-lg-4"><label for="source" class="form-label">ID sumber</label><input id="source" class="form-control" value="hr"></div>
+        <div class="col-sm-6 col-lg-4"><label for="secret" class="form-label">Variabel koneksi</label><input id="secret" class="form-control font-monospace" value="TOKENDB_DB_HR"></div>
+        <div class="col-sm-6 col-lg-4"><label for="scanSchema" class="form-label">Batasi skema (opsional)</label><input id="scanSchema" class="form-control" placeholder="Semua skema"></div>
+        <div class="col-sm-6 col-lg-8"><label for="databaseTable" class="form-label">Tabel/view dari database</label><select id="databaseTable" class="form-select" disabled><option>Muat daftar tabel terlebih dahulu</option></select></div>
+      </div>
+      <p class="form-text mt-2">Setel variabel koneksi di environment proses. Connection string tidak disimpan di profil.</p>
+      <button id="loadTables" class="btn btn-outline-primary">Muat daftar tabel</button>
+      <p id="tableStatus" class="form-text mt-2 mb-4" role="status" aria-live="polite"></p>
+      <h3 class="h6">Aturan kolom</h3>
+      <div id="columns" class="d-grid gap-2"></div>
+      <div class="d-flex flex-wrap gap-2 mt-3"><button id="addColumn" class="btn btn-outline-secondary" disabled>Tambah kolom</button><button id="test" class="btn btn-outline-primary" disabled>Tes koneksi</button><button id="addTable" class="btn btn-primary" disabled>Masukkan ke profil</button></div>
+    </div>
+  </section>
+  <section id="inventory" class="card shadow-sm mb-4" aria-labelledby="inventory-title">
+    <div class="card-body p-3 p-md-4">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h2 id="inventory-title" class="h5 mb-0">Pindai koneksi &amp; sarankan masking</h2><span class="badge text-bg-secondary">Opsional</span></div>
+      <p class="text-body-secondary">Scan memakai provider, variabel koneksi, dan batas skema di atas.</p>
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-4"><label for="aiProvider" class="form-label">Layanan AI</label><select id="aiProvider" class="form-select"><option value="">Tanpa AI (REDACT)</option><option value="openai">OpenAI / model Codex API</option><option value="claude">Claude API</option><option value="google">Google Gemini API</option><option value="9router">9router lokal</option></select></div>
+        <div class="col-sm-6 col-lg-4"><label for="aiModel" class="form-label">ID model</label><input id="aiModel" class="form-control" placeholder="ID model dari provider" disabled></div>
+        <div class="col-12"><label for="aiUrl" class="form-label">URL API AI</label><input id="aiUrl" class="form-control font-monospace" type="text" maxlength="512" aria-describedby="aiHint" disabled><p id="aiHint" class="form-text mb-0">Pilih layanan AI untuk melihat URL dan cara mengisi model.</p></div>
+      </div>
+      <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="aiConsent" disabled><label for="aiConsent" class="form-check-label">Izinkan pengiriman nama skema, tabel, kolom, dan tipe ke layanan AI yang dipilih.</label></div>
+      <p class="form-text mb-3">Isi baris tidak dibaca. Draf masking tidak disimpan otomatis.</p>
+      <button id="scan" class="btn btn-outline-primary" disabled>Pindai dan buat draf</button>
+      <pre id="scanStatus" class="setup-status mt-3" role="status" aria-live="polite"></pre>
+      <hr>
+      <h3 class="h6">Pantau perubahan metadata</h3>
+      <p class="text-body-secondary">Berjalan selama dashboard terbuka. Pemantauan tidak memanggil AI atau mengubah profil.</p>
+      <div class="row g-2 align-items-end">
+        <div class="col-sm-4"><label for="watchMinutes" class="form-label">Interval (menit)</label><input id="watchMinutes" type="number" min="1" max="60" value="5" class="form-control"></div>
+        <div class="col-sm-auto"><button id="watchStart" class="btn btn-outline-primary">Mulai pantau</button></div>
+        <div class="col-sm-auto"><button id="watchStop" class="btn btn-outline-secondary" disabled>Berhenti</button></div>
+      </div>
+      <pre id="watchStatus" class="setup-status mt-3" role="status" aria-live="polite"></pre>
+      <pre id="watchChanges" class="setup-status mt-2" aria-live="polite"></pre>
+    </div>
+  </section>
+  <section id="profile" class="card shadow-sm mb-4" aria-labelledby="profile-title">
+    <div class="card-body p-3 p-md-4">
+      <h2 id="profile-title" class="h5 mb-3"><span class="badge text-bg-primary me-2">2</span>Simpan profil</h2>
+      <label for="catalog" class="form-label">Katalog JSON</label><textarea id="catalog" class="form-control font-monospace setup-editor" rows="12" spellcheck="false"></textarea>
+      <div class="d-flex flex-wrap gap-2 mt-3"><button id="save" class="btn btn-primary" disabled>Simpan profil</button><button id="reload" class="btn btn-outline-secondary">Muat ulang profil</button></div>
+      <pre id="status" class="setup-status mt-3" role="status" aria-live="polite"></pre>
+    </div>
+  </section>
+  <section id="client" class="card shadow-sm" aria-labelledby="client-title">
+    <div class="card-body p-3 p-md-4">
+      <h2 id="client-title" class="h5"><span class="badge text-bg-primary me-2">3</span>Hubungkan klien MCP</h2>
+      <p class="text-body-secondary">Salin konfigurasi ini. Pastikan klien menerima variabel koneksi yang sama, lalu mulai ulang proses MCP setelah mengubah profil.</p>
+      <label for="mcp" class="form-label">Konfigurasi klien</label><textarea id="mcp" class="form-control font-monospace setup-editor" readonly rows="9" spellcheck="false">{
+  "mcpServers": {
+    "tokendb": {
+      "command": "tokendb",
+      "args": ["mcp"]
+    }
+  }
+}</textarea>
+      <button id="copy" class="btn btn-outline-primary mt-3">Salin konfigurasi</button>
+    </div>
+  </section>
+  <footer class="mt-4 small text-body-secondary">TokenDB · <a href="/bootstrap-license.txt">Lisensi Bootstrap</a></footer>
+</main>
+<script src="/setup.js" defer></script>
+</body>
+</html>

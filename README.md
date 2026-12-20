@@ -4,7 +4,46 @@ TokenDB adalah gateway **Model Context Protocol (MCP)** yang memberi klien AI ak
 
 Tokenisasi adalah pseudonimisasi: token masih menunjukkan bahwa dua nilai sama. Batasi akses sesuai kebutuhan, gunakan akun database baca-saja, dan setel `ALLOW` hanya untuk data yang boleh diterima klien.
 
-## Instalasi lokal (MCP stdio)
+## Instalasi cepat dengan dashboard
+
+Untuk saat ini, buat paket dari source; paket belum diterbitkan ke NuGet.org. Perlu Git dan [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), minimal `10.0.400`.
+
+```shell
+git clone https://github.com/andifirdauss/dbtoken.git
+cd dbtoken
+dotnet pack src/TokenDB.Host -c Release -o artifacts/packages
+dotnet tool install --global TokenDB --version 0.1.0 --source ./artifacts/packages
+```
+
+Jika command belum ditemukan, buka terminal baru atau tambahkan `$HOME/.dotnet/tools` ke `PATH` (`%USERPROFILE%\.dotnet\tools` di Windows).
+
+1. Setel connection string di environment yang menjalankan TokenDB, misalnya `TOKENDB_DB_HR`. Gunakan akun yang hanya memiliki `SELECT` pada view yang disetujui.
+2. Ketik `tokendb` untuk membuka dashboard lokal. Pilih provider, klik **Muat daftar tabel**, lalu pilih tabel/view dari database. Kolom terisi otomatis; sesuaikan aturannya, lalu klik **Masukkan ke profil**. Ulangi untuk tabel lain, kemudian klik **Simpan profil**. ID tabel MCP dibuat otomatis dari nama fisik; alias yang sudah tersimpan tetap dipertahankan.
+3. Salin konfigurasi MCP dari dashboard. Klien menjalankan `tokendb mcp`, tanpa dashboard. Pastikan klien juga menerima variabel koneksi, lalu mulai ulang proses MCP setelah mengubah profil.
+
+Profil disimpan di direktori data pengguna (`TokenDB/catalog.json`). Setel `TOKENDB_PROFILE_DIR` di kedua proses jika ingin memakai direktori lain. Connection string tidak disimpan. `tokendb --no-browser` mencetak URL dashboard tanpa membuka browser; URL tersebut hanya untuk sesi setup lokal.
+
+### Opsional: scan koneksi dan usulan masking AI
+
+1. Isi **Database**, **ID sumber**, dan **Variabel koneksi** di dashboard. Di bagian scan, kosongkan **Skema untuk scan** agar gateway memindai semua skema pengguna yang terlihat pada koneksi tersebut, atau isi nama skema fisik untuk membatasi hasil. Gunakan akun baca terbatas.
+2. Pilih **Tanpa AI** untuk draf `REDACT`, atau pilih layanan AI, isi ID model, dan setujui pengiriman metadata. Setel kredensial di environment yang meluncurkan `tokendb`:
+
+   | Layanan | Konfigurasi |
+   |---|---|
+   | OpenAI / Codex API | `OPENAI_API_KEY`; pilih ID model yang tersedia untuk akun melalui Responses API. Login aplikasi Codex tidak digunakan. |
+   | Claude API | `ANTHROPIC_API_KEY`; pilih ID model Anthropic. |
+   | Google Gemini API | `GEMINI_API_KEY`; gunakan ID model tanpa awalan `models/`. |
+   | 9router lokal | `TOKENDB_9ROUTER_URL` (default `http://127.0.0.1:20128/v1/chat/completions`), `TOKENDB_9ROUTER_API_KEY` jika diperlukan, dan ID model dari 9router. Jika 9router meneruskan permintaan ke layanan eksternal, metadata dapat ikut diteruskan. |
+
+   **URL API AI** bisa diedit untuk 9router lokal. Isi URL lengkap dengan `127.0.0.1`, port, dan akhiran `/chat/completions`, atau kosongkan untuk memakai default/environment. Endpoint resmi layanan cloud ditampilkan otomatis.
+
+3. Klik **Pindai dan buat draf**. Tinjau aturan di katalog, klik **Simpan profil**, lalu mulai ulang proses MCP. Scan mempertahankan tabel yang sudah dikonfigurasi. Data di database tidak diubah.
+
+AI menerima nama skema, tabel, kolom, tipe, dan penanda dukungan tokenisasi, tanpa isi baris atau connection string. Model hanya boleh menyarankan `DENY`, `REDACT`, atau `TOKENIZE`; kolom baru tidak dapat dipakai sebagai filter sampai diizinkan operator. Grup token dibuat terpisah per kolom; hubungkan grup secara manual hanya jika kolom memang setara. Batas scan 2.000 kolom per koneksi per permintaan; jika terlampaui, batasi skema atau gunakan akun dengan cakupan akses lebih kecil. Nama di luar format katalog tidak diimpor.
+
+Klik **Mulai pantau** untuk memeriksa perubahan metadata: default 5 menit, dapat diatur 1–60 menit. Selama dashboard terbuka, pemeriksaan melaporkan tabel/view dan kolom yang bertambah atau hilang, serta perubahan tipe dasar kolom. Acuan disimpan dalam sesi tab; refresh memulai ulang sesi dan browser bisa menunda pemeriksaan tab latar. Pemantauan tidak memanggil AI atau menerapkan aturan.
+
+## Instalasi manual (MCP stdio)
 
 **Prasyarat:** Git, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) versi `10.0.400` atau feature band .NET 10 yang lebih baru, klien MCP dengan dukungan stdio, dan akses ke salah satu database. Mesin yang hanya menjalankan hasil publikasi memerlukan **ASP.NET Core Runtime 10**. Docker dan Python hanya diperlukan untuk pengujian tertentu.
 

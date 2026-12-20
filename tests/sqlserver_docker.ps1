@@ -27,6 +27,10 @@ try {
     $env:TOKENDB_DB_HR = "Server=127.0.0.1,$($Matches[1]);Database=TokenDbDiscovery;User ID=tokendb_discovery;Password=$password;Encrypt=True;TrustServerCertificate=True"
     python "$PSScriptRoot/smoke_mcp.py" --live
     if ($LASTEXITCODE) { throw 'Live smoke failed' }
+    if ($env:TOKENDB_TEST_SETUP_TOOL) {
+        python "$PSScriptRoot/smoke_setup.py" $env:TOKENDB_TEST_SETUP_TOOL --live
+        if ($LASTEXITCODE) { throw 'Live setup smoke failed' }
+    }
 }
 finally {
     if ($started) { docker stop --timeout 10 $name }

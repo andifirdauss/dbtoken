@@ -101,3 +101,27 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 
 - README sekarang menjelaskan instalasi dari source, publikasi Release, katalog tiga provider, konfigurasi klien MCP, dan contoh filter token lintas tabel. Output `artifacts/` diabaikan Git. Contoh konfigurasi klien tidak memuat connection string.
 - Verifikasi: publikasi ke `artifacts/host` dan inisialisasi MCP dari DLL hasil publikasi berhasil. Build tanpa warning; 28 tes lulus, 2 tes Redis dilewati tanpa fixture Docker; smoke stdio sintetis lulus.
+
+## CLI dan wizard lokal
+
+- Paket .NET tool `TokenDB` versi `0.1.0` menyediakan `tokendb` untuk wizard loopback dan `tokendb mcp` untuk stdio tanpa browser. Mode host berbasis environment tetap tersedia.
+- Wizard menyusun aturan tabel/kolom, menguji akses metadata memakai akun yang disediakan operator, menyimpan profil lokal secara atomik, dan memberi konfigurasi klien siap salin. Connection string tetap di environment; API wizard memerlukan kunci sesi dan hanya melayani loopback.
+- Verifikasi: build bersih; paket lokal berhasil dipasang di `artifacts/tools`; smoke tool terpasang lulus untuk penolakan tanpa kunci, versi profil, serta pemakaian profil di MCP. Tes koneksi metadata lulus pada SQL Server Docker dengan akun baca terbatas. Suite standar: 28 lulus, 2 Redis dilewati; smoke stdio juga lulus. Paket belum diterbitkan ke NuGet.org.
+
+## Scan metadata dan usulan masking AI
+
+- Wizard dapat memindai katalog satu koneksi pada SQL Server, MariaDB, atau Oracle, opsional dibatasi skema. Query katalog tetap dan terparameterisasi; baris bisnis tidak dibaca. Scan dibatasi 2.000 kolom, satu scan aktif, dan satu batas waktu. Objek atau nama yang tidak dapat dimasukkan katalog tidak memperoleh izin.
+- AI opsional: OpenAI Responses (termasuk model Codex yang tersedia di API), Anthropic Messages, Gemini generateContent, dan 9router Chat Completions loopback. Metadata dikirim hanya dengan persetujuan eksplisit. Kredensial tetap di environment dan model hanya mengembalikan daftar aksi tervalidasi; `ALLOW` ditolak. Mode lokal tanpa AI memakai `REDACT`.
+- Draf tidak mengganti tabel yang sudah dikonfigurasi atau langsung mengaktifkan aturan. Kolom baru awalnya tidak dapat difilter dan grup token tidak dikorelasikan otomatis.
+- Verifikasi: build bersih, paket dipasang ulang dari artefak lokal, dan ketiga fixture Docker lulus smoke MCP serta wizard terpasang. Endpoint tiruan kompatibel 9router memverifikasi payload metadata, pemetaan `TOKENIZE`, penolakan `ALLOW`, consent, dan tidak ada penyimpanan otomatis. API cloud dan instance 9router sungguhan tidak dipanggil dalam pengujian.
+
+## Tampilan dashboard Bootstrap
+
+- Dashboard setup memakai Bootstrap 5.3.8: grid responsif, kartu langkah, navigasi, dan komponen formulir. CSS diambil saat restore NuGet dan ditanam dalam tool bersama lisensi MIT, sehingga UI tidak meminta aset ke CDN.
+- Build Debug pertama tertahan karena DLL masih dipakai preview sebelumnya. Build Release bersih, paket dipasang di direktori terpisah, dan smoke setup/MCP lulus termasuk pengecekan aset CSS. Preview dari paket baru melayani HTML dan Bootstrap dengan HTTP 200.
+
+## Pemilih tabel, URL AI, dan pemantauan metadata
+
+- Formulir mengambil tabel/view serta kolom dari inventaris database. ID baru diturunkan dari nama fisik; alias yang sudah disimpan dipertahankan. Endpoint resmi AI ditampilkan otomatis; URL 9router dapat diisi per scan dan dibatasi ke loopback.
+- Pemantauan dashboard opt-in dengan interval default 5 menit (1–60). Acuan disimpan di tab. Perubahan nama/keberadaan tabel dan kolom serta tipe dasar kolom dilaporkan tanpa memanggil AI atau menulis profil.
+- Verifikasi: sintaks JS, build Release, pack/install dan smoke setup SQL Server Docker lulus. Smoke mencakup respons inventaris, URL 9router loopback yang dapat diedit, dan penolakan URL eksternal. Preview menyajikan tiga kontrol baru dengan HTTP 200; interval browser tidak diuji end-to-end.

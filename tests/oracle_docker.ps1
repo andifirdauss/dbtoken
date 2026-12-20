@@ -29,6 +29,10 @@ try {
     $env:TOKENDB_TEST_CATALOG = "$PSScriptRoot/fixtures/oracle-catalog.json"
     python "$PSScriptRoot/smoke_mcp.py" --live
     if ($LASTEXITCODE) { throw 'Live smoke failed' }
+    if ($env:TOKENDB_TEST_SETUP_TOOL) {
+        python "$PSScriptRoot/smoke_setup.py" $env:TOKENDB_TEST_SETUP_TOOL --live
+        if ($LASTEXITCODE) { throw 'Live setup smoke failed' }
+    }
 }
 finally {
     if ($started) { docker stop --timeout 10 $name }

@@ -16,8 +16,23 @@ using Microsoft.AspNetCore.Builder;
 // Contoh: jika path katalog belum diatur, list_sources mengembalikan daftar kosong.
 try
 {
-    var catalog = JsonCatalog.Load(Environment.GetEnvironmentVariable("TOKENDB_CATALOG_PATH"));
-    var transport = Environment.GetEnvironmentVariable("TOKENDB_TRANSPORT") ?? "stdio";
+    if (args is ["--help"] or ["-h"])
+    {
+        Console.WriteLine("tokendb [--no-browser] | tokendb mcp\nDefault: setup dashboard. mcp: stdio gateway.");
+        return 0;
+    }
+    if (args is not ([] or ["mcp"] or ["--no-browser"]))
+    {
+        await Console.Error.WriteLineAsync("Unknown command. Run tokendb --help.");
+        return 2;
+    }
+    var configuredTransport = Environment.GetEnvironmentVariable("TOKENDB_TRANSPORT");
+    var configuredCatalog = Environment.GetEnvironmentVariable("TOKENDB_CATALOG_PATH");
+    if (args is ["--no-browser"] || (args.Length == 0 && configuredTransport is null && configuredCatalog is null))
+        return await SetupDashboard.RunAsync(args.Length == 0);
+
+    var catalog = JsonCatalog.Load(configuredCatalog ?? (args is ["mcp"] ? SetupDashboard.ExistingCatalogPath() : null));
+    var transport = args is ["mcp"] ? "stdio" : configuredTransport ?? "stdio";
     if (transport is not ("stdio" or "http")) throw new InvalidOperationException("INVALID_TRANSPORT");
     var web = transport == "http" ? WebApplication.CreateBuilder() : null;
     IHostApplicationBuilder builder = web is null ? Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder() : web;

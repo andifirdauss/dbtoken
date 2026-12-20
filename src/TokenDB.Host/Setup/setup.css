@@ -1,0 +1,4 @@
+.setup-width { max-width: 64rem; }
+.setup-editor { font-size: .875rem; resize: vertical; }
+.setup-status { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.setup-status:empty { display: none; }

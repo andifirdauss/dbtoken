@@ -1,8 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>tokendb</ToolCommandName>
+    <PackageId>TokenDB</PackageId>
+    <Version>0.1.0</Version>
+    <Description>TokenDB local setup dashboard and MCP gateway.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <PackageDownload Include="bootstrap" Version="[5.3.8]" />
+    <EmbeddedResource Include="$(NuGetPackageRoot)/bootstrap/5.3.8/contentFiles/any/any/wwwroot/css/bootstrap.min.css" LogicalName="TokenDB.Setup.bootstrap.min.css" />
+    <EmbeddedResource Include="Setup/*" LogicalName="TokenDB.Setup.%(Filename)%(Extension)" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
     <ProjectReference Include="../TokenDB.Application/TokenDB.Application.csproj" />
     <ProjectReference Include="../TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
     <ProjectReference Include="../TokenDB.Adapters.SqlServer/TokenDB.Adapters.SqlServer.csproj" />
