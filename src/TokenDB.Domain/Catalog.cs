@@ -16,11 +16,12 @@ public sealed class ApprovedCatalog
     private static readonly Regex Group = new(@"\A[A-Z][A-Z0-9_]{0,31}\z", RegexOptions.NonBacktracking);
 
     public IReadOnlyList<CatalogSource> Sources { get; }
+    public int PolicyVersion { get; }
 
     /// <summary>Memvalidasi lalu menyalin daftar izin agar tidak bisa diubah lewat data masukan. Contoh: kolom nik dan NIK ditolak sebagai duplikat.</summary>
-    public ApprovedCatalog(IReadOnlyList<CatalogSource> sources)
+    public ApprovedCatalog(IReadOnlyList<CatalogSource> sources, int policyVersion = 1)
     {
-        if (sources is null || sources.Count > 32 || sources.Any(s => s is null || !IsMatch(Identifier, s.Id) ||
+        if (policyVersion < 1 || sources is null || sources.Count > 32 || sources.Any(s => s is null || !IsMatch(Identifier, s.Id) ||
             !Enum.IsDefined(s.Provider) || !IsMatch(SecretReference, s.SecretReference) || s.Tables is null ||
             s.Tables.Count > 256 || !Unique(s.Tables, t => t?.Id) || s.Tables.Any(t => t is null ||
                 !IsMatch(Identifier, t.Id) || !IsMatch(Identifier, t.Schema) || !IsMatch(Identifier, t.Name) ||
@@ -33,6 +34,7 @@ public sealed class ApprovedCatalog
             throw new InvalidDataException("INVALID_CATALOG");
         }
 
+        PolicyVersion = policyVersion;
         Sources = Freeze(sources.Select(s => s with
         {
             Tables = Freeze(s.Tables.Select(t => t with { Columns = Freeze(t.Columns) }))

@@ -5,6 +5,7 @@
     <Project Path="src/TokenDB.Adapters.SqlServer/TokenDB.Adapters.SqlServer.csproj" />
     <Project Path="src/TokenDB.Application/TokenDB.Application.csproj" />
     <Project Path="src/TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
+    <Project Path="src/TokenDB.Tokenization/TokenDB.Tokenization.csproj" />
     <Project Path="src/TokenDB.Host/TokenDB.Host.csproj" />
   </Folder>
   <Folder Name="/tests/">

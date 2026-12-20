@@ -8,3 +8,4 @@
   - `[FEAT] <penambahan fitur>` untuk fitur baru.
   - `[FIX] <perbaikan fitur>` untuk memperbaiki bug.
   - `[MERGE] From A To B` untuk merge; ganti `A` dan `B` dengan branch sumber dan tujuan, lalu tulis poin-poin perubahan di body commit.
+- Jika sesi mendekati batas sebelum fase lulus, buat commit `[CHECKPOINT] Fase <nomor_fase>`. Tulis yang sudah dikerjakan, yang belum, hasil tes terakhir, dan langkah berikutnya di body commit. Checkpoint tidak menutup fase.

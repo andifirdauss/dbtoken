@@ -34,8 +34,9 @@ public static class JsonCatalog
             }
         };
         var config = JsonSerializer.Deserialize<CatalogFile>(buffer.AsSpan(0, length), options);
-        return config is { Version: 1 } ? new ApprovedCatalog(config.Sources) : throw new InvalidDataException("INVALID_CATALOG");
+        return config is { Version: 1 } ? new ApprovedCatalog(config.Sources, config.PolicyVersion)
+            : throw new InvalidDataException("INVALID_CATALOG");
     }
 
-    private sealed record CatalogFile(int Version, IReadOnlyList<CatalogSource> Sources);
+    private sealed record CatalogFile(int Version, IReadOnlyList<CatalogSource> Sources, int PolicyVersion = 1);
 }

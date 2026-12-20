@@ -42,3 +42,11 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Fase 1 selesai. Lanjut Fase 2: model kebijakan, scope analisis, dan penyimpanan token dua arah di memori.
 - Aturan commit per fase dicatat di `AGENTS.md`: `[PATCH]`, `[FEAT]`, `[FIX]`, atau `[MERGE]`. Commit merge mencantumkan branch sumber, branch tujuan, dan poin perubahan.
 - Kecocokan driver MariaDB dan Oracle belum diuji; nomor versi awal perlu ditinjau kembali pada fase implementasinya.
+
+## Fase 2 — Kebijakan, scope, dan token dua arah
+
+- Katalog izin punya `policyVersion` terpisah dari versi format berkas. Store menerima bukti akses dari host, membuat ID scope di server, dan mencocokkan principal, tenant, sumber, serta versi pada setiap operasi. Perubahan katalog saat ini lewat restart; seluruh scope lama hilang.
+- Peta dua arah dalam memori memakai satu lock, supaya perubahan peta, penghitung, dan kuota atomik. Anggaran global memakai estimasi biaya konservatif, bukan pengukuran heap. TTL monotonik; scope kedaluwarsa tidak bisa diakses dan dibersihkan saat pembuatan scope berikutnya atau saat scope tersebut diakses.
+- Nilai string dipertahankan persis, termasuk nol di depan, huruf besar/kecil, spasi, string kosong, dan NULL. Grup dibatasi per sumber; label seperti `NIK_1` hanya bermakna dalam scope dan grup tujuan.
+- Penyimpanan ini belum punya operasi MCP. Binding nilai bertipe, pemeriksaan kesetaraan kolasi database, dan validasi sebelum publikasi hasil masuk fase query dan hardening. Lock global dipilih agar kuota konsisten; ukur kontensi sebelum mengubah desain.
+- Verifikasi: `dotnet build TokenDB.slnx` lulus tanpa warning; `dotnet test --solution TokenDB.slnx --no-build` lulus 14 tes; `python tests/smoke_mcp.py` lulus. Tes baru mencakup konsistensi lintas tabel, isolasi, akses paralel, penolakan kuota tanpa merusak peta, dan TTL.

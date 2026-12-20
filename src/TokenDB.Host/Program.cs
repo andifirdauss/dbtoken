@@ -6,6 +6,7 @@ using TokenDB.Adapters.SqlServer;
 using TokenDB.Application;
 using TokenDB.Host;
 using TokenDB.Infrastructure;
+using TokenDB.Tokenization;
 
 // Memuat katalog, mendaftarkan layanan, lalu menjalankan MCP melalui stdin/stdout.
 // Contoh: jika path katalog belum diatur, list_sources mengembalikan daftar kosong.
@@ -19,6 +20,12 @@ try
     builder.Services.AddSingleton<IDatabaseAdapter, SqlServerAdapter>();
     builder.Services.AddSingleton<IAdapterRegistry, AdapterRegistry>();
     builder.Services.AddScoped<IDiscoveryService, DiscoveryService>();
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddSingleton(new TokenStoreLimits());
+    builder.Services.AddSingleton<InMemoryTokenStore>();
+    // Kedua kontrak memakai store yang sama. Contoh: tokenisasi melihat scope yang baru dibuat oleh layanan scope.
+    builder.Services.AddSingleton<IAnalysisScopeService>(services => services.GetRequiredService<InMemoryTokenStore>());
+    builder.Services.AddSingleton<ITokenizationService>(services => services.GetRequiredService<InMemoryTokenStore>());
     builder.Services.AddMcpServer(options =>
         {
             options.ServerInfo = new() { Name = "TokenDB", Version = "0.1.0" };

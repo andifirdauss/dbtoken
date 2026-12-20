@@ -6,6 +6,7 @@
     <ProjectReference Include="../TokenDB.Application/TokenDB.Application.csproj" />
     <ProjectReference Include="../TokenDB.Infrastructure/TokenDB.Infrastructure.csproj" />
     <ProjectReference Include="../TokenDB.Adapters.SqlServer/TokenDB.Adapters.SqlServer.csproj" />
+    <ProjectReference Include="../TokenDB.Tokenization/TokenDB.Tokenization.csproj" />
     <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
