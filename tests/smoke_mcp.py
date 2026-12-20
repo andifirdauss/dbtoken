@@ -36,8 +36,9 @@ def main():
     """Menjalankan discovery memakai katalog contoh. Contoh: list_tables untuk hr mengembalikan employee."""
     root = Path(__file__).resolve().parents[1]
     host = root / "src/TokenDB.Host/bin/Debug/net10.0/TokenDB.Host.dll"
-    env = {**os.environ, "TOKENDB_CATALOG_PATH": str(root / "config/catalog.example.json")}
     live = sys.argv[1:] == ["--live"]
+    catalog = os.environ.get("TOKENDB_TEST_CATALOG") if live else None
+    env = {**os.environ, "TOKENDB_CATALOG_PATH": catalog or str(root / "config/catalog.example.json")}
     if live:
         assert env.get("TOKENDB_DB_HR"), "Set TOKENDB_DB_HR to the synthetic fixture connection first"
     else:
@@ -90,7 +91,7 @@ def main():
         finally:
             if process.poll() is None:
                 process.kill()
-    print("MCP stdio smoke passed" + (" (live SQL Server)" if live else " (synthetic failure)"))
+    print("MCP stdio smoke passed" + (" (live database)" if live else " (synthetic failure)"))
 
 
 def check_queries(process, output):

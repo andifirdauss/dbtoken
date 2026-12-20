@@ -71,3 +71,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Baseline belum menentukan p95/p99 atau kapasitas produksi. Tiga iterasi, satu klien, tanpa DB dan transport. Pengukuran lebih luas dan profiling alokasi dicatat di `docs/benchmarks.md`.
 - Menambahkan panduan publikasi, isolasi proses stdio, grant DB, TLS dan audit pada `docs/deployment.md`. Validasi provider awal menggunakan SQL Server 2022 yang sudah lulus fixture Docker; paritas dua provider lain tetap di Fase 6.
 - Verifikasi: dua benchmark selesai, build tanpa warning, 17 tes lulus, dan publikasi host Release berhasil.
+
+## Fase 6 — Paritas provider (checkpoint)
+
+- Menambahkan adapter MariaDB melalui MySqlConnector 3.0.0. Metadata dari `information_schema`, identifier dengan backtick, parameter bertipe dan `LIMIT`. Filter `varchar` membandingkan bentuk biner UTF-8 supaya tidak mengikuti kolasi yang mengabaikan kapitalisasi dan spasi.
+- Menjalankan smoke MCP yang sama pada MariaDB 11.4.14 di Docker (`sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0`), dengan akun `SELECT` terbatas pada view sintetis. Discovery, round-trip token, batas payload/sel, penutupan scope, dan audit lulus. Kontainer dihapus. Percobaan awal gagal karena quoting PowerShell saat menyiapkan grant; skrip sekarang mengirim SQL setup melalui stdin.
+- Build bersih, 17 unit test dan smoke sintetis lulus, lalu smoke MariaDB live lulus. Di MariaDB, batas sel saat ini diperiksa setelah driver mematerialisasi nilai; paritas pembatasan alokasi pra-materialisasi masih perlu dituntaskan.
+- Berikutnya: implementasi Oracle, bounded reads lintas provider, lalu jalankan suite live ketiga mesin dan dokumentasikan batasan tipe/grant sebelum menutup MVP. Fase 7–8 belum dimulai.

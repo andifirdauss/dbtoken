@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TokenDB.Adapters.Abstractions;
 using TokenDB.Adapters.SqlServer;
+using TokenDB.Adapters.MariaDb;
 using TokenDB.Application;
 using TokenDB.Host;
 using TokenDB.Infrastructure;
@@ -19,6 +20,7 @@ try
     builder.Services.AddSingleton(catalog);
     builder.Services.AddSingleton<IConnectionSecrets, EnvironmentConnectionSecrets>();
     builder.Services.AddSingleton<IDatabaseAdapter, SqlServerAdapter>();
+    builder.Services.AddSingleton<IDatabaseAdapter, MariaDbAdapter>();
     builder.Services.AddSingleton<IAdapterRegistry, AdapterRegistry>();
     builder.Services.AddScoped<IDiscoveryService, DiscoveryService>();
     builder.Services.AddScoped<IQueryService, QueryService>();
