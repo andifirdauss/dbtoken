@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../TokenDB.Adapters.Abstractions/TokenDB.Adapters.Abstractions.csproj" />
+    <ProjectReference Include="../TokenDB.Tokenization/TokenDB.Tokenization.csproj" />
+    <PackageReference Include="StackExchange.Redis" Version="3.6.0" />
+    <EmbeddedResource Include="Services/RedisTokenStore/RedisScopes.lua" LogicalName="TokenDB.RedisScopes.lua" />
   </ItemGroup>
 </Project>

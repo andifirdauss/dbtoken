@@ -38,10 +38,7 @@ try
         HttpTransport.Configure(web);
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddSingleton(new TokenStoreLimits());
-    builder.Services.AddSingleton<InMemoryTokenStore>();
-    // Kedua kontrak memakai store yang sama. Contoh: tokenisasi melihat scope yang baru dibuat oleh layanan scope.
-    builder.Services.AddSingleton<IAnalysisScopeService>(services => services.GetRequiredService<InMemoryTokenStore>());
-    builder.Services.AddSingleton<ITokenizationService>(services => services.GetRequiredService<InMemoryTokenStore>());
+    TokenStoreRegistration.Configure(builder.Services, web is not null);
     var mcp = builder.Services.AddMcpServer(options =>
         {
             options.ServerInfo = new() { Name = "TokenDB", Version = "0.1.0" };

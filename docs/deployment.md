@@ -27,3 +27,10 @@ Setelah build Debug, jalankan smoke test Docker masing-masing provider. Ketigany
 | Oracle Free 23.26.4.0.0 | `powershell -NoProfile -File tests/oracle_docker.ps1` | `VARCHAR2` |
 
 Di Oracle, gunakan kapitalisasi fisik yang persis, misalnya `EMPLOYEE` untuk identifier yang dibuat tanpa kutip. Oracle menyimpan string kosong `VARCHAR2` sebagai NULL. Tipe lain dapat tersedia untuk proyeksi `ALLOW`, tetapi tipe yang tidak didukung, atau angka yang tidak dapat direpresentasikan oleh driver, gagal tertutup.
+
+## HTTP multi-instance (Fase 7, belum terverifikasi end-to-end)
+
+- `TOKENDB_TRANSPORT=http` mengaktifkan MCP stateless pada `/mcp`. Setel `TOKENDB_HTTP_URL` ke URL HTTPS dan konfigurasikan sertifikat server tepercaya. Setel `TOKENDB_JWT_AUTHORITY` ke issuer HTTPS dan `TOKENDB_JWT_AUDIENCE` ke audience gateway. JWT membutuhkan `sub` dan `tenant_id`; `tokendb_source` menentukan sumber yang boleh diakses.
+- `TOKENDB_REDIS` berisi konfigurasi koneksi Redis dengan `ssl=true` dan autentikasi ACL; simpan sebagai rahasia. Gunakan `TOKENDB_REDIS_NAMESPACE` yang sama pada semua instance layanan dan berbeda untuk setiap deployment independen. Katalog beserta izin dan batas store harus konsisten di seluruh instance.
+- Batasi akses jaringan dan ACL ke deployment ini. Gunakan kebijakan Redis `noeviction`, cukupkan `maxmemory` di atas anggaran dengan margin untuk overhead, dan nonaktifkan persistence jika tidak dibutuhkan. Tidak ada fallback lokal saat Redis gagal. Pembagian anggaran per slot sengaja konservatif; opsi default memberi 1 MiB per scope.
+- Naikkan `policyVersion` setiap mengubah izin. Versi baru dikenali bersama setelah operasi scope pertama pada instance baru; hentikan instance lama saat rollout agar perubahan berlaku sebelum traffic dipulihkan. Pertahankan Redis tepercaya sebagai sumber status terakhir; jangan memulihkan snapshot lama tanpa membuang namespace token sebelumnya.

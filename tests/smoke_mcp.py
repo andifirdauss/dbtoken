@@ -39,6 +39,8 @@ def main():
     live = sys.argv[1:] == ["--live"]
     catalog = os.environ.get("TOKENDB_TEST_CATALOG") if live else None
     env = {**os.environ, "TOKENDB_TRANSPORT": "stdio", "TOKENDB_CATALOG_PATH": catalog or str(root / "config/catalog.example.json")}
+    env.pop("TOKENDB_REDIS", None)
+    env.pop("TOKENDB_REDIS_NAMESPACE", None)
     if live:
         assert env.get("TOKENDB_DB_HR"), "Set TOKENDB_DB_HR to the synthetic fixture connection first"
     else:
