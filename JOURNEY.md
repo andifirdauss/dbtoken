@@ -50,3 +50,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Nilai string dipertahankan persis, termasuk nol di depan, huruf besar/kecil, spasi, string kosong, dan NULL. Grup dibatasi per sumber; label seperti `NIK_1` hanya bermakna dalam scope dan grup tujuan.
 - Penyimpanan ini belum punya operasi MCP. Binding nilai bertipe, pemeriksaan kesetaraan kolasi database, dan validasi sebelum publikasi hasil masuk fase query dan hardening. Lock global dipilih agar kuota konsisten; ukur kontensi sebelum mengubah desain.
 - Verifikasi: `dotnet build TokenDB.slnx` lulus tanpa warning; `dotnet test --solution TokenDB.slnx --no-build` lulus 14 tes; `python tests/smoke_mcp.py` lulus. Tes baru mencakup konsistensi lintas tabel, isolasi, akses paralel, penolakan kuota tanpa merusak peta, dan TTL.
+
+## Fase 3 — Query terstruktur SQL Server
+
+- Menambahkan `create_scope` dan `query_data`, validasi proyeksi/filter, parameter SQL bertipe, pemrosesan sebelum serialisasi, serta pemeriksaan scope sebelum hasil dikembalikan. Hasil query menggunakan konten terstruktur MCP agar data tidak diduplikasi.
+- MVP filter fase ini memakai `eq` pada `varchar` dan `nvarchar`. SQL Server memakai perbandingan biner dan pemeriksaan panjang byte supaya aturan spasi, kapitalisasi, dan nol di depan cocok dengan pemetaan string persis. Filter literal hanya untuk `ALLOW`; kolom `REDACT` tidak dibaca nilainya. Query tanpa pagination tidak menjanjikan urutan baris.
+- Build lulus tanpa warning, 14 tes unit lulus, dan smoke sintetis lulus. `python tests/smoke_mcp.py --live` lulus di SQL Server 2022 Docker dengan akun terbatas pada dua view: token konsisten lintas tabel dan filter lanjutan memilih satu baris, sedangkan filter NIK literal ditolak. Kontainer dihapus.
+- Batas respons diterapkan pada payload hasil terstruktur. Pembatasan alokasi per sel, audit, dan pengujian pembatalan/kuota lebih lanjut masuk Fase 4.

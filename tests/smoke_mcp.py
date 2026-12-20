@@ -55,11 +55,11 @@ def main():
             assert init["serverInfo"]["name"] == "TokenDB"
             send(process, {"method": "notifications/initialized"})
             tools = request(process, output, 2, "tools/list", {})["tools"]
-            assert {tool["name"] for tool in tools} == {"list_sources", "list_tables", "describe_table"}
+            assert {tool["name"] for tool in tools} == {"list_sources", "list_tables", "describe_table", "create_scope", "query_data"}
             sources = request(process, output, 3, "tools/call", {"name": "list_sources", "arguments": {}})
             assert sources["structuredContent"] == {"sources": ["hr"]}
             tables = request(process, output, 4, "tools/call", {"name": "list_tables", "arguments": {"source": "hr"}})
-            assert tables["structuredContent"] == {"tables": ["employee"]}
+            assert tables["structuredContent"] == {"tables": ["employee", "attendance"]}
             denied = request(process, output, 5, "tools/call", {"name": "describe_table",
                              "arguments": {"source": "hr", "table": "payroll"}})
             assert denied["isError"] and denied["structuredContent"] == {"code": "NOT_FOUND"}
@@ -71,6 +71,7 @@ def main():
                 assert [(col["name"], col["type"], col["action"]) for col in columns] == [
                     ("nik", "string", "TOKENIZE"), ("department", "string", "ALLOW")]
                 assert columns[0]["tokenGroup"] == "NIK"
+                check_queries(process, output)
             else:
                 assert description["isError"] and description["structuredContent"] == {"code": "METADATA_UNAVAILABLE"}
                 assert "SECRET_CANARY" not in json.dumps(description)
@@ -81,6 +82,32 @@ def main():
             if process.poll() is None:
                 process.kill()
     print("MCP stdio smoke passed" + (" (live SQL Server)" if live else " (synthetic failure)"))
+
+
+def check_queries(process, output):
+    """Memastikan token tetap sama lintas tabel tanpa membocorkan ID. Contoh: token Engineering menemukan satu baris present."""
+    scope = request(process, output, 7, "tools/call", {"name": "create_scope", "arguments": {}})
+    scope_id = scope["structuredContent"]["scopeId"]
+    employees = query(process, output, 8, scope_id, "employee", ["nik", "department"])
+    rows = employees["structuredContent"]["rows"]
+    token = {department: nik for nik, department in rows}["Engineering"]
+    assert token.startswith("NIK_") and "001234567890123" not in json.dumps(employees)
+    attendance = query(process, output, 9, scope_id, "attendance", ["employee_nik", "status"],
+                       [{"column": "employee_nik", "operator": "eq", "valueKind": "token", "value": token}])
+    assert attendance["structuredContent"]["rows"] == [[token, "present"]]
+    denied = query(process, output, 10, scope_id, "employee", ["department"],
+                   [{"column": "nik", "operator": "eq", "valueKind": "literal", "value": "0012345678901234"}])
+    assert denied["isError"] and denied["structuredContent"] == {"code": "FILTER_FORBIDDEN"}
+    assert "0012345678901234" not in json.dumps(denied)
+
+
+def query(process, output, request_id, scope_id, table, columns, filters=None):
+    """Mengirim query_data dengan scope dan proyeksi. Contoh: tabel employee memilih nik dan department."""
+    args = {"source": "hr", "table": table, "columns": columns}
+    if filters is not None:
+        args["filters"] = filters
+    return request(process, output, request_id, "tools/call", {"name": "query_data",
+                   "arguments": {"scopeId": scope_id, "query": args}})
 
 
 if __name__ == "__main__":

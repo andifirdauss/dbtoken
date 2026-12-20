@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../TokenDB.Adapters.Abstractions/TokenDB.Adapters.Abstractions.csproj" />
+    <ProjectReference Include="../TokenDB.Tokenization/TokenDB.Tokenization.csproj" />
   </ItemGroup>
 </Project>

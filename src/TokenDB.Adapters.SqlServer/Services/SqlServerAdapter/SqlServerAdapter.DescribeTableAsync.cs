@@ -11,13 +11,7 @@ public sealed partial class SqlServerAdapter
     public async Task<IReadOnlyDictionary<string, DatabaseColumn>> DescribeTableAsync(
         CatalogSource source, CatalogTable table, CancellationToken cancellationToken)
     {
-        var options = new SqlConnectionStringBuilder(secrets.GetConnectionString(source.SecretReference))
-        {
-            ApplicationIntent = ApplicationIntent.ReadOnly,
-            ConnectTimeout = 10,
-            PersistSecurityInfo = false
-        };
-        await using var connection = new SqlConnection(options.ConnectionString);
+        await using var connection = new SqlConnection(GetReadConnectionString(source.SecretReference));
         await connection.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandTimeout = 10;
@@ -42,7 +36,10 @@ public sealed partial class SqlServerAdapter
                 continue;
             var name = reader.GetString(2);
             if (approved.Contains(name))
-                result.Add(name, new DatabaseColumn(GetLogicalType(reader.GetByte(3)), reader.GetBoolean(4)));
+            {
+                var type = reader.GetByte(3);
+                result.Add(name, new DatabaseColumn(GetLogicalType(type), reader.GetBoolean(4), type is 167 or 231));
+            }
         }
         return result;
     }

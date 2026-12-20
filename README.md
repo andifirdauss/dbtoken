@@ -1,6 +1,6 @@
 # TokenDB
 
-Gateway MCP untuk akses database yang disetujui. Fase 1 menyediakan discovery skema SQL Server melalui stdio: `list_sources`, `list_tables`, `describe_table`.
+Gateway MCP untuk akses database yang disetujui. Pada SQL Server, `list_sources`, `list_tables`, dan `describe_table` menyediakan discovery; `create_scope` dan `query_data` menyediakan query terstruktur dengan token lokal.
 
 ## Jalankan lokal
 
@@ -11,6 +11,8 @@ Gateway MCP untuk akses database yang disetujui. Fase 1 menyediakan discovery sk
 
 `list_sources` dan `list_tables` menampilkan izin dari katalog, bukan status koneksi. `describe_table` mencocokkan kolom dengan metadata database. Nama bersifat case-sensitive di gateway. Target di luar daftar izin menghasilkan `NOT_FOUND`; koneksi gagal, tipe `ALLOW` tidak didukung, atau kolom yang disetujui hilang menghasilkan `METADATA_UNAVAILABLE`.
 
+Panggil `create_scope`, lalu kirim `scopeId` bersama `query` ke `query_data`. Contoh isi `query`: `{"source":"hr","table":"employee","columns":["nik","department"],"limit":100}`. Untuk menindaklanjuti token di tabel `attendance`, tambahkan filter `{"column":"employee_nik","operator":"eq","value":"NIK_1","valueKind":"token"}`. Gunakan token yang benar-benar diterima dari scope yang sama. Tidak ada pengurutan atau pagination. Filter hanya mendukung kesetaraan string persis; kolom `TOKENIZE` tidak menerima nilai asli.
+
 ## Verifikasi
 
 ```powershell
@@ -19,6 +21,6 @@ dotnet test --solution TokenDB.slnx --no-build
 python tests/smoke_mcp.py
 ```
 
-Untuk menguji SQL Server sungguhan, siapkan database sekali pakai dengan `tests/fixtures/sqlserver-discovery.sql`, beri akun tes `SELECT` hanya pada `dbo.approved_employee`, lalu atur `TOKENDB_DB_HR` ke koneksi akun tersebut. Jalankan `python tests/smoke_mcp.py --live`.
+Untuk menguji SQL Server sungguhan, siapkan database sekali pakai dengan `tests/fixtures/sqlserver-discovery.sql`, beri akun tes `SELECT` hanya pada `dbo.approved_employee` dan `dbo.approved_attendance`, lalu atur `TOKENDB_DB_HR` ke koneksi akun tersebut. Jalankan `python tests/smoke_mcp.py --live`.
 
 Rancangan: [PLAN.md](PLAN.md). Catatan pengembangan: [JOURNEY.md](JOURNEY.md).

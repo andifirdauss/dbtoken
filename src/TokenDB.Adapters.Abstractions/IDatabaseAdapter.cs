@@ -22,4 +22,4 @@ public interface IAdapterRegistry
     IDatabaseAdapter Get(DatabaseProvider provider);
 }
 
-public sealed record DatabaseColumn(string LogicalType, bool Nullable);
+public sealed record DatabaseColumn(string LogicalType, bool Nullable, bool ExactText = false);

@@ -7,6 +7,7 @@ using TokenDB.Application;
 using TokenDB.Host;
 using TokenDB.Infrastructure;
 using TokenDB.Tokenization;
+using TokenDB.Domain;
 
 // Memuat katalog, mendaftarkan layanan, lalu menjalankan MCP melalui stdin/stdout.
 // Contoh: jika path katalog belum diatur, list_sources mengembalikan daftar kosong.
@@ -20,6 +21,8 @@ try
     builder.Services.AddSingleton<IDatabaseAdapter, SqlServerAdapter>();
     builder.Services.AddSingleton<IAdapterRegistry, AdapterRegistry>();
     builder.Services.AddScoped<IDiscoveryService, DiscoveryService>();
+    builder.Services.AddScoped<IQueryService, QueryService>();
+    builder.Services.AddSingleton(new AnalysisAccess("local-stdio", "local", catalog.Sources.Select(s => s.Id).ToArray(), catalog.PolicyVersion));
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddSingleton(new TokenStoreLimits());
     builder.Services.AddSingleton<InMemoryTokenStore>();

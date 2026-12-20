@@ -16,6 +16,15 @@
             { "name": "department", "action": "ALLOW" },
             { "name": "salary", "action": "DENY" }
           ]
+        },
+        {
+          "id": "attendance",
+          "schema": "dbo",
+          "name": "approved_attendance",
+          "columns": [
+            { "name": "employee_nik", "action": "TOKENIZE", "group": "NIK" },
+            { "name": "status", "action": "ALLOW" }
+          ]
         }
       ]
     }
