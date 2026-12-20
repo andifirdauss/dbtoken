@@ -80,10 +80,11 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - MariaDB dan Oracle memproyeksikan penanda ukuran dan NULL untuk nilai berlebih sebelum driver menerima isi sel. SQL Server tetap memakai pembacaan berurutan berbatas.
 - Verifikasi akhir: build tanpa warning, 17 unit test dan smoke sintetis lulus. Suite MCP yang sama lulus di SQL Server 2022 16.0.4335.5, MariaDB 11.4.14, dan Oracle Free 23.26.4.0.0 menggunakan akun SELECT terbatas. Kontainer uji dihapus. MVP lokal terverifikasi pada tiga provider; tidak ada publikasi eksternal.
 
-## Fase 7 — HTTP dan Redis (checkpoint)
+## Fase 7 — HTTP dan Redis
 
 - Menambahkan mode HTTP stateless MCP (`TOKENDB_TRANSPORT=http`, `/mcp`) dengan TLS dan JWT bearer dari issuer HTTPS. Discovery dan scope dibatasi ke irisan klaim `tokendb_source` dan katalog, dengan `sub` serta `tenant_id` dari identitas request. Mode default tetap stdio.
 - POST HTTPS tanpa bearer menghasilkan 401. GET pada endpoint stateless menghasilkan 405 karena transport ini menerima POST. Smoke stdio sempat timeout ketika mewarisi mode HTTP; skrip kini menetapkan mode stdio secara eksplisit.
 - Redis 7.4 memakai satu hash per scope, indeks TTL, dan Lua atomik untuk kedua arah pemetaan, kuota, serta epoch kebijakan. HTTP kini wajib memakai Redis TLS, tanpa fallback lokal. Namespace memakai satu slot cluster; anggaran dibagi per slot scope. Operasi store masih sinkron dan per nilai; batching belum diimplementasikan.
 - Verifikasi: build bersih; `powershell -NoProfile -File tests/redis_docker.ps1` lulus 19 tes. Skenario Redis meliputi dua koneksi independen, alokasi paralel, kuota bersama, round-trip, penutupan lintas koneksi, perubahan versi, penolakan tenant lain, TTL, serta penolakan saat koneksi dilepas. Smoke stdio sintetis juga lulus. Redis uji hanya loopback dan kontainer dihapus.
-- Belum selesai: uji JWT positif, Redis melalui TLS dan dua proses HTTPS end-to-end, lalu evaluasi batching. Fase 8 menunggu verifikasi Fase 7.
+- `python tests/https_docker.py` lulus pada dua proses HTTPS terpisah dengan issuer JWT sintetis dan Redis TLS. JWT valid membuka discovery sesuai klaim; tanpa token atau audience salah ditolak. Tenant lain tidak bisa menutup scope; pemilik bisa menutupnya di proses kedua dan proses pertama melihat scope kedaluwarsa. Setelah Redis dihentikan, pembuatan scope gagal tertutup. Sertifikat sementara tidak dipasang di trust store OS.
+- Batching Redis tetap pekerjaan performa: implementasi saat ini melakukan satu operasi sinkron per nilai. Round-trip token lintas koneksi dibuktikan oleh suite Redis, sedangkan lintas proses HTTPS dibuktikan pada lifecycle scope.
