@@ -79,3 +79,9 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Oracle menggunakan ODP.NET 23.26.401, `ALL_TAB_COLUMNS`, `BindByName`, identifier persis, dan `ROWNUM` bertipe. Bind metadata awal memakai kata yang ditolak Oracle (`ORA-01745`); diganti menjadi `p_owner` dan `p_table`. String kosong yang diperlakukan sebagai NULL oleh Oracle tidak dicocokkan oleh filter `eq`.
 - MariaDB dan Oracle memproyeksikan penanda ukuran dan NULL untuk nilai berlebih sebelum driver menerima isi sel. SQL Server tetap memakai pembacaan berurutan berbatas.
 - Verifikasi akhir: build tanpa warning, 17 unit test dan smoke sintetis lulus. Suite MCP yang sama lulus di SQL Server 2022 16.0.4335.5, MariaDB 11.4.14, dan Oracle Free 23.26.4.0.0 menggunakan akun SELECT terbatas. Kontainer uji dihapus. MVP lokal terverifikasi pada tiga provider; tidak ada publikasi eksternal.
+
+## Fase 7 — HTTP dan Redis (checkpoint)
+
+- Menambahkan mode HTTP stateless MCP (`TOKENDB_TRANSPORT=http`, `/mcp`) dengan TLS dan JWT bearer dari issuer HTTPS. Discovery dan scope dibatasi ke irisan klaim `tokendb_source` dan katalog, dengan `sub` serta `tenant_id` dari identitas request. Mode default tetap stdio.
+- POST HTTPS tanpa bearer menghasilkan 401. GET pada endpoint stateless menghasilkan 405 karena transport ini menerima POST. Smoke stdio sempat timeout ketika mewarisi mode HTTP; skrip kini menetapkan mode stdio secara eksplisit.
+- Belum selesai: ujian positif dengan issuer/JWT dan isolasi lintas identitas, Redis dengan TTL/kuota atomik dan fail-closed, serta verifikasi dua instance. Mode HTTP checkpoint masih memakai store lokal; jangan gunakan sebagai deployment multi-instance.

@@ -38,7 +38,7 @@ def main():
     host = root / "src/TokenDB.Host/bin/Debug/net10.0/TokenDB.Host.dll"
     live = sys.argv[1:] == ["--live"]
     catalog = os.environ.get("TOKENDB_TEST_CATALOG") if live else None
-    env = {**os.environ, "TOKENDB_CATALOG_PATH": catalog or str(root / "config/catalog.example.json")}
+    env = {**os.environ, "TOKENDB_TRANSPORT": "stdio", "TOKENDB_CATALOG_PATH": catalog or str(root / "config/catalog.example.json")}
     if live:
         assert env.get("TOKENDB_DB_HR"), "Set TOKENDB_DB_HR to the synthetic fixture connection first"
     else:
