@@ -39,7 +39,6 @@ def main():
     live = sys.argv[1:] == ["--live"]
     catalog = os.environ.get("TOKENDB_TEST_CATALOG") if live else None
     env = {**os.environ, "TOKENDB_TRANSPORT": "stdio", "TOKENDB_CATALOG_PATH": catalog or str(root / "config/catalog.example.json")}
-    sql_server = json.loads(Path(env["TOKENDB_CATALOG_PATH"]).read_text())["sources"][0]["provider"] == "SqlServer"
     env.pop("TOKENDB_REDIS", None)
     env.pop("TOKENDB_REDIS_NAMESPACE", None)
     if live:
@@ -75,7 +74,7 @@ def main():
                 assert [(col["name"], col["type"], col["action"]) for col in columns] == [
                     ("nik", "string", "TOKENIZE"), ("department", "string", "ALLOW")]
                 assert columns[0]["tokenGroup"] == "NIK"
-                check_queries(process, output, sql_server)
+                check_queries(process, output)
             else:
                 assert description["isError"] and description["structuredContent"] == {"code": "METADATA_UNAVAILABLE"}
                 assert "SECRET_CANARY" not in json.dumps(description)
@@ -83,7 +82,7 @@ def main():
             assert process.wait(timeout=5) == 0
             audit_lines = process.stderr.read().splitlines()
             if live:
-                expected = [(1, 2), (1, 1), (0, 0), (0, 0), (0, 0), *(([(1, 2)]) if sql_server else []), (0, 0)]
+                expected = [(1, 2), (1, 1), (0, 0), (0, 0), (0, 0), (1, 2), (0, 0)]
                 for line, (outcome, rows) in zip(audit_lines, expected, strict=True):
                     item = json.loads(line)
                     assert set(item) == {"requestId", "outcome", "policyVersion", "rowCount", "durationMs"}
@@ -97,7 +96,7 @@ def main():
     print("MCP stdio smoke passed" + (" (live database)" if live else " (synthetic failure)"))
 
 
-def check_queries(process, output, sql_server):
+def check_queries(process, output):
     """Memastikan token tetap sama lintas tabel tanpa membocorkan ID. Contoh: token Engineering menemukan satu baris present."""
     scope = request(process, output, 7, "tools/call", {"name": "create_scope", "arguments": {}})
     scope_id = scope["structuredContent"]["scopeId"]
@@ -119,11 +118,8 @@ def check_queries(process, output, sql_server):
         assert "CELL_CANARY" not in json.dumps(oversized)
     arguments = {"scopeId": scope_id, "source": "hr", "sql": "SELECT nik, department FROM employee"}
     projected = request(process, output, 15, "tools/call", {"name": "execute_sql", "arguments": arguments})
-    if sql_server:
-        assert sorted(projected["structuredContent"]["rows"]) == sorted(rows)
-        assert "001234567890123" not in json.dumps(projected)
-    else:
-        assert projected["isError"] and projected["structuredContent"] == {"code": "SQL_UNSUPPORTED"}
+    assert sorted(projected["structuredContent"]["rows"]) == sorted(rows), projected
+    assert "001234567890123" not in json.dumps(projected)
     closed = request(process, output, 13, "tools/call", {"name": "close_scope", "arguments": {"scopeId": scope_id}})
     assert closed["structuredContent"] == {"closed": True}
     expired = query(process, output, 14, scope_id, "employee", ["department"])

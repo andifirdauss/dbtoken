@@ -7,7 +7,7 @@ public enum ColumnAction { Deny, Allow, Tokenize, Redact }
 
 public sealed record CatalogSource(string Id, DatabaseProvider Provider, string SecretReference, IReadOnlyList<CatalogTable> Tables);
 public sealed record CatalogTable(string Id, string Schema, string Name, IReadOnlyList<CatalogColumn> Columns);
-public sealed record CatalogColumn(string Name, ColumnAction Action, string? Group = null);
+public sealed record CatalogColumn(string Name, ColumnAction Action, string? Group = null, bool FilterEnabled = true);
 
 public sealed class ApprovedCatalog
 {

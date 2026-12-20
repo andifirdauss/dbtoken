@@ -42,3 +42,9 @@ python -m pip install cryptography==51.0.1
 dotnet publish src/TokenDB.Host -c Release -o src/TokenDB.Host/bin/publish-https
 python tests/https_docker.py
 ```
+
+## Administrasi kebijakan
+
+Buka `/admin` pada host HTTPS. Panel statis tidak memuat kebijakan; API di belakangnya memerlukan JWT operator dengan `tokendb_admin` bernilai string `true`, selain `sub` dan `tenant_id`. Klaim tersebut memberi akses melihat metadata kebijakan seluruh katalog deployment. Batasi penerbitannya pada operator tepercaya. Panel tidak menyimpan bearer di penyimpanan browser.
+
+Operator dapat melihat ringkasan tanpa referensi rahasia dan memvalidasi draf JSON hingga 64 KiB. `policyVersion` draf harus lebih tinggi dari versi aktif. Validasi tidak mengubah kebijakan; terapkan katalog melalui prosedur deployment dan restart instance dengan versi seragam. Untuk mengizinkan proyeksi tetapi melarang penggunaan kolom sebagai predikat, setel `"filterEnabled": false`. Kolom `DENY` dan `REDACT` tetap tidak bisa dipakai sebagai filter, terlepas dari flag ini.

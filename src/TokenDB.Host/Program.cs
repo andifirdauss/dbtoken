@@ -55,6 +55,7 @@ try
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapMcp("/mcp").RequireAuthorization();
+        PolicyAdmin.Map(app);
         await app.RunAsync();
         return 0;
     }

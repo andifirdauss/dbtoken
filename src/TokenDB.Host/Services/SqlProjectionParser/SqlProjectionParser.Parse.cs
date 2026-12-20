@@ -6,6 +6,14 @@ namespace TokenDB.Host;
 
 public sealed partial class SqlProjectionParser
 {
+    /// <summary>Memilih grammar provider lalu membangun kontrak query. Contoh: MariaDB menerima SELECT nik FROM employee;.</summary>
+    public QueryInput Parse(DatabaseProvider provider, string source, string sql, int limit) => provider switch
+    {
+        DatabaseProvider.SqlServer => Parse(source, sql, limit),
+        DatabaseProvider.MariaDb or DatabaseProvider.Oracle => ParseRestricted(provider, source, sql, limit),
+        _ => throw new ScopeException("SQL_UNSUPPORTED")
+    };
+
     /// <summary>Memeriksa bentuk AST dan membangun ulang proyeksi dari nama sederhana. Contoh: SELECT nik, department FROM employee diterima.</summary>
     public QueryInput Parse(string source, string sql, int limit)
     {

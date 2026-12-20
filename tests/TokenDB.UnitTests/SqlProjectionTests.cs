@@ -6,6 +6,19 @@ namespace TokenDB.UnitTests;
 
 public sealed class SqlProjectionTests
 {
+    /// <summary>Memeriksa subset dan penolakan bentuk lain di dua dialek. Contoh: alias tabel tidak hilang diam-diam dari AST.</summary>
+    [Theory]
+    [InlineData(DatabaseProvider.MariaDb)]
+    [InlineData(DatabaseProvider.Oracle)]
+    public void RestrictedDialectsResolveDirectLineage(DatabaseProvider provider)
+    {
+        var parser = new SqlProjectionParser();
+        var query = parser.Parse(provider, "hr", "select nik, department\nFROM employee", 7);
+        Assert.Equal("employee", query.Table);
+        Assert.Equal(["nik", "department"], query.Columns);
+        foreach (var sql in new[] { "SELECT * FROM employee", "SELECT nik FROM employee e", "SELECT nik FROM employee WHERE nik = '0012'", "SELECT nik FROM employee -- note" })
+            Assert.Equal("SQL_UNSUPPORTED", Assert.Throws<ScopeException>(() => parser.Parse(provider, "hr", sql, 7)).Message);
+    }
     /// <summary>Memeriksa lineage langsung dari tabel ke kolom. Contoh: employee.nik berasal dari ID katalog employee.</summary>
     [Fact]
     public void AcceptsSimpleProjection()

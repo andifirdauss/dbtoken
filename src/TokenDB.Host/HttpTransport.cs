@@ -30,8 +30,12 @@ internal static partial class HttpTransport
             options.MapInboundClaims = false;
             options.IncludeErrorDetails = false;
         });
-        builder.Services.AddAuthorization(options => options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
-            .RequireAuthenticatedUser().RequireClaim("sub").RequireClaim("tenant_id").Build());
+        builder.Services.AddAuthorization(options =>
+        {
+            options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser().RequireClaim("sub").RequireClaim("tenant_id").Build();
+            options.AddPolicy("policy-admin", policy => policy.Combine(options.DefaultPolicy).RequireClaim("tokendb_admin", "true"));
+        });
         builder.Services.AddScoped(GetAccess);
     }
 

@@ -67,10 +67,12 @@ def fixture(path):
     return key
 
 
-def jwt(key, tenant, sources, audience="tokendb-fixture"):
+def jwt(key, tenant, sources, audience="tokendb-fixture", admin=False):
     """Sign a synthetic access token with the fixture issuer. Example: tenant B has the same subject but a separate scope."""
     fields = [{"alg": "RS256", "kid": "fixture"}, {"iss": ISSUER, "aud": audience, "sub": "demo",
               "tenant_id": tenant, "tokendb_source": sources, "exp": int(time.time()) + 600}]
+    if admin:
+        fields[1]["tokendb_admin"] = "true"
     message = ".".join(base64url(json.dumps(part).encode()) for part in fields).encode()
     return message.decode() + "." + base64url(key.sign(message, padding.PKCS1v15(), hashes.SHA256()))
 
@@ -110,6 +112,36 @@ def probe(url, tls):
         except URLError:
             time.sleep(0.25)
     raise RuntimeError("HTTPS host did not become ready")
+
+
+def admin_request(url, tls, path, bearer=None, draft=None):
+    """Read the admin UI or validate JSON over HTTPS. Example: a regular bearer receives 403 at /admin/policy."""
+    headers = {} if bearer is None else {"Authorization": "Bearer " + bearer}
+    body = None
+    if draft is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(draft).encode()
+    try:
+        with urlopen(Request(url.removesuffix("/mcp") + path, body, headers), context=tls, timeout=12) as reply:
+            return reply.status, reply.read().decode()
+    except HTTPError as error:
+        return error.code, error.read().decode()
+
+
+def check_admin(url, tls, key, regular):
+    """Verify the panel and guarded policy APIs. Example: validating policy 2 leaves policy 1 active."""
+    assert "Validasi rancangan" in admin_request(url, tls, "/admin")[1]
+    assert admin_request(url, tls, "/admin/policy")[0] == 401
+    assert admin_request(url, tls, "/admin/policy", regular)[0] == 403
+    admin = jwt(key, "lab", [], admin=True)
+    status, current = admin_request(url, tls, "/admin/policy", admin)
+    assert status == 200 and json.loads(current)["policyVersion"] == 1
+    assert "TOKENDB_DB_HR" not in current
+    assert admin_request(url, tls, "/admin/policy/validate", admin, {"version": 1, "sources": []})[0] == 400
+    assert admin_request(url, tls, "/admin/policy/validate", admin, {"version": 1, "policyVersion": 2, "sources": None})[0] == 400
+    status, draft = admin_request(url, tls, "/admin/policy/validate", admin, {"version": 1, "policyVersion": 2, "sources": []})
+    assert status == 200 and json.loads(draft) == {"valid": True, "policyVersion": 2}
+    assert json.loads(admin_request(url, tls, "/admin/policy", admin)[1])["policyVersion"] == 1
 
 
 def main():
@@ -157,13 +189,14 @@ def main():
             assert rpc(a, tls, jwt(key, "lab", ["hr"], "wrong"), "tools/list", {})[0] == 401
             assert tool(a, tls, valid, "list_sources") == {"sources": ["hr"]}
             assert tool(a, tls, jwt(key, "lab", []), "list_sources") == {"sources": []}
+            check_admin(a, tls, key, valid)
             scope = tool(a, tls, valid, "create_scope")["scopeId"]
             assert tool(b, tls, other, "close_scope", scopeId=scope) == {"code": "SCOPE_FORBIDDEN"}
             assert tool(b, tls, valid, "close_scope", scopeId=scope) == {"closed": True}
             assert tool(a, tls, valid, "close_scope", scopeId=scope) == {"code": "SCOPE_EXPIRED"}
             docker("stop", redis)
             assert tool(b, tls, valid, "create_scope") == {"code": "TOKEN_STORE_UNAVAILABLE"}
-            print("HTTPS/JWT + Redis TLS, two processes: passed")
+            print("HTTPS/JWT + Redis TLS, two processes, policy admin: passed")
         except Exception:
             for name in names:
                 subprocess.run(["docker", "logs", "--tail", "20", name], check=False)

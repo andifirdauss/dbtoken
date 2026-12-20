@@ -10,6 +10,15 @@ namespace TokenDB.UnitTests;
 
 public sealed class QuerySecurityTests
 {
+    /// <summary>Memastikan kebijakan proyeksi tidak otomatis memberi izin filter. Contoh: department dapat dilihat tetapi tidak boleh dipakai sebagai predikat.</summary>
+    [Fact]
+    public async Task ProjectableColumnCanRejectFiltering()
+    {
+        var (service, _, scope, _) = Create(filterEnabled: false);
+        var error = await Assert.ThrowsAsync<ScopeException>(() => service.ExecuteAsync(scope,
+            new("hr", "employee", ["department"], [new("department", "eq", "Engineering", "literal")]), TestContext.Current.CancellationToken));
+        Assert.Equal("FILTER_FORBIDDEN", error.Message);
+    }
     /// <summary>Menutup scope saat pembacaan aktif. Contoh: baris yang sudah dibaca tidak dipublikasikan setelah scope dihapus.</summary>
     [Fact]
     public async Task ClosingInFlightScopePreventsPublication()
@@ -45,10 +54,10 @@ public sealed class QuerySecurityTests
     }
 
     /// <summary>Menyusun layanan dengan katalog dan adapter sintetis. Contoh: satu kolom department tersedia pada hr.</summary>
-    private static (QueryService Service, InMemoryTokenStore Store, ScopeRequest Scope, FixtureAdapter Adapter) Create()
+    private static (QueryService Service, InMemoryTokenStore Store, ScopeRequest Scope, FixtureAdapter Adapter) Create(bool filterEnabled = true)
     {
         var catalog = new ApprovedCatalog([new("hr", DatabaseProvider.SqlServer, "TOKENDB_DB_HR",
-            [new("employee", "dbo", "employee", [new("department", ColumnAction.Allow)])])]);
+            [new("employee", "dbo", "employee", [new("department", ColumnAction.Allow, FilterEnabled: filterEnabled)])])]);
         var access = new AnalysisAccess("demo", "lab", ["hr"], catalog.PolicyVersion);
         var store = new InMemoryTokenStore(catalog, TimeProvider.System, new());
         var adapter = new FixtureAdapter();

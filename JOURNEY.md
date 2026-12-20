@@ -89,9 +89,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - `python tests/https_docker.py` lulus pada dua proses HTTPS terpisah dengan issuer JWT sintetis dan Redis TLS. JWT valid membuka discovery sesuai klaim; tanpa token atau audience salah ditolak. Tenant lain tidak bisa menutup scope; pemilik bisa menutupnya di proses kedua dan proses pertama melihat scope kedaluwarsa. Setelah Redis dihentikan, pembuatan scope gagal tertutup. Sertifikat sementara tidak dipasang di trust store OS.
 - Batching Redis tetap pekerjaan performa: implementasi saat ini melakukan satu operasi sinkron per nilai. Round-trip token lintas koneksi dibuktikan oleh suite Redis, sedangkan lintas proses HTTPS dibuktikan pada lifecycle scope.
 
-## Fase 8 — AST, lineage, dan administrasi (checkpoint)
+## Fase 8 — AST, lineage, dan administrasi
 
 - `execute_sql` sekarang menerima subset proyeksi SQL Server dengan ScriptDom 180.154.0. AST memetakan nama kolom dan ID tabel langsung ke query terstruktur; teks SQL klien tidak dikirim ke database. Validasi urutan token mencegah klausa tak didukung terabaikan saat membangun ulang query.
-- Bentuk awal hanya `SELECT kolom[, kolom] FROM tabel` tanpa alias, ekspresi, join, predikat, atau pengurutan. Filter token tetap tersedia melalui `query_data`. MariaDB dan Oracle menolak `execute_sql` pada checkpoint ini.
-- Verifikasi: build bersih; 27 tes lulus dengan Redis Docker; smoke MCP live lulus di ketiga database. SQL Server mengembalikan token yang sama melalui proyeksi AST dan query terstruktur, sedangkan kedua provider lain menolak jalur AST secara eksplisit.
-- Tersisa: parser dan lineage MariaDB/Oracle, UI administrasi, kebijakan lanjutan, dan penerimaan fase lengkap.
+- MariaDB dan Oracle memakai grammar proyeksi tertutup yang memetakan hasil langsung ke `QueryInput`; tidak memakai parser SQL umum. Ketiga provider menerima `SELECT kolom[, kolom] FROM tabel` tanpa alias, ekspresi, join, predikat, atau pengurutan. Oracle tidak menerima terminator titik koma. Filter token tetap melalui `query_data`.
+- Panel HTTPS `/admin` membaca dan memvalidasi rancangan melalui API dengan klaim admin. Hanya metadata nonrahasia yang ditampilkan. Aktivasi kebijakan tetap lewat deployment agar pergantian versi dan invalidasi scope dapat dikoordinasikan. `filterEnabled: false` menonaktifkan predikat tanpa mengubah izin proyeksi.
+- Verifikasi: build tanpa warning; 30 tes lulus dengan Redis Docker; smoke MCP sintetis dan smoke live ketiga provider lulus. Proyeksi SQL mengembalikan token yang sama dengan query terstruktur. Uji HTTPS dua host lulus, termasuk respons admin `401`/`403`, validasi versi, dan bukti bahwa validasi tidak mengubah kebijakan aktif.
+- Roadmap selesai dalam subset yang didokumentasikan. Lineage ekspresi kompleks, aktivasi kebijakan langsung dari UI, dan batching Redis tidak diaktifkan.

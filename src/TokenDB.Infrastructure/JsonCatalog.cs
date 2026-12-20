@@ -20,6 +20,13 @@ public static class JsonCatalog
         if (length > MaxBytes)
             throw new InvalidDataException("INVALID_CATALOG");
 
+        return Parse(buffer.AsSpan(0, length));
+    }
+
+    /// <summary>Memvalidasi katalog tanpa menyimpannya. Contoh: aksi kolom tidak dikenal ditolak sebelum katalog digunakan.</summary>
+    public static ApprovedCatalog Parse(ReadOnlySpan<byte> json)
+    {
+        if (json.Length > MaxBytes) throw new InvalidDataException("INVALID_CATALOG");
         var options = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -33,7 +40,7 @@ public static class JsonCatalog
                 new JsonStringEnumConverter<ColumnAction>(allowIntegerValues: false)
             }
         };
-        var config = JsonSerializer.Deserialize<CatalogFile>(buffer.AsSpan(0, length), options);
+        var config = JsonSerializer.Deserialize<CatalogFile>(json, options);
         return config is { Version: 1 } ? new ApprovedCatalog(config.Sources, config.PolicyVersion)
             : throw new InvalidDataException("INVALID_CATALOG");
     }

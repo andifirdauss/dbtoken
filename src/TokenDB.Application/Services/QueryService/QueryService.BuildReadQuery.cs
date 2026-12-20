@@ -23,6 +23,7 @@ public sealed partial class QueryService
         {
             if (filter is not { Operator: "eq", Value: { Length: <= 4096 } }) throw new ScopeException("INVALID_FILTER");
             var column = table.Columns.FirstOrDefault(c => c.Name == filter.Column);
+            if (column is not { FilterEnabled: true }) throw new ScopeException("FILTER_FORBIDDEN");
             var value = (column?.Action, filter.ValueKind) switch
             {
                 (ColumnAction.Allow, "literal") => filter.Value,
