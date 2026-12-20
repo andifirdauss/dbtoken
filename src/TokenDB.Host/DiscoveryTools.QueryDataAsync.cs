@@ -13,7 +13,7 @@ public sealed partial class DiscoveryTools
     /// <summary>Menggabungkan referensi scope dengan izin proses, lalu mengirim hasil aman. Contoh: filter token NIK_1 mengembalikan baris attendance yang disetujui.</summary>
     [McpServerTool(Name = "query_data", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Query approved columns and optionally filter them by exact text or scope token.")]
-    public static async Task<CallToolResult> QueryDataAsync(IQueryService service, IQueryAuditSink audit, AnalysisAccess access, Guid scopeId,
+    public static async Task<CallToolResult> QueryDataAsync(IQueryService service, IQueryAuditSink audit, IQueryAdmission admission, AnalysisAccess access, Guid scopeId,
         QueryInput query, CancellationToken cancellationToken)
     {
         var requestId = Guid.NewGuid();
@@ -22,6 +22,8 @@ public sealed partial class DiscoveryTools
         var rowCount = 0;
         try
         {
+            using var slot = admission.TryEnter();
+            if (slot is null) return Result(new { code = "QUERY_RATE_LIMITED" }, isError: true);
             var response = await service.ExecuteAsync(new ScopeRequest(scopeId, access), query, cancellationToken);
             var result = new CallToolResult { StructuredContent = JsonSerializer.SerializeToElement(response, JsonSerializerOptions.Web) };
             rowCount = response.Rows.Count;

@@ -55,11 +55,11 @@ def main():
             assert init["serverInfo"]["name"] == "TokenDB"
             send(process, {"method": "notifications/initialized"})
             tools = request(process, output, 2, "tools/list", {})["tools"]
-            assert {tool["name"] for tool in tools} == {"list_sources", "list_tables", "describe_table", "create_scope", "query_data"}
+            assert {tool["name"] for tool in tools} == {"list_sources", "list_tables", "describe_table", "create_scope", "close_scope", "query_data"}
             sources = request(process, output, 3, "tools/call", {"name": "list_sources", "arguments": {}})
             assert sources["structuredContent"] == {"sources": ["hr"]}
             tables = request(process, output, 4, "tools/call", {"name": "list_tables", "arguments": {"source": "hr"}})
-            assert tables["structuredContent"] == {"tables": ["employee", "attendance"]}
+            assert tables["structuredContent"] == {"tables": ["employee", "attendance", "payload_limits"]}
             denied = request(process, output, 5, "tools/call", {"name": "describe_table",
                              "arguments": {"source": "hr", "table": "payroll"}})
             assert denied["isError"] and denied["structuredContent"] == {"code": "NOT_FOUND"}
@@ -79,12 +79,12 @@ def main():
             assert process.wait(timeout=5) == 0
             audit_lines = process.stderr.read().splitlines()
             if live:
-                assert len(audit_lines) == 3
-                for line, outcome, rows in zip(audit_lines, [1, 1, 0], [2, 1, 0], strict=True):
+                assert len(audit_lines) == 6
+                for line, outcome, rows in zip(audit_lines, [1, 1, 0, 0, 0, 0], [2, 1, 0, 0, 0, 0], strict=True):
                     item = json.loads(line)
                     assert set(item) == {"requestId", "outcome", "policyVersion", "rowCount", "durationMs"}
                     assert item["outcome"] == outcome and item["rowCount"] == rows
-                    assert "001234567890123" not in line
+                    assert "001234567890123" not in line and "CELL_CANARY" not in line
             else:
                 assert not audit_lines, "Host wrote unexpected stderr output"
         finally:
@@ -108,11 +108,20 @@ def check_queries(process, output):
                    [{"column": "nik", "operator": "eq", "valueKind": "literal", "value": "0012345678901234"}])
     assert denied["isError"] and denied["structuredContent"] == {"code": "FILTER_FORBIDDEN"}
     assert "0012345678901234" not in json.dumps(denied)
+    for request_id, value, code in [(11, "large_cell", "CELL_LIMIT_EXCEEDED"), (12, "large_result", "RESPONSE_LIMIT_EXCEEDED")]:
+        oversized = query(process, output, request_id, scope_id, "payload_limits", ["payload"],
+                          [{"column": "kind", "operator": "eq", "valueKind": "literal", "value": value}], limit=200)
+        assert oversized["isError"] and oversized["structuredContent"] == {"code": code}, oversized
+        assert "CELL_CANARY" not in json.dumps(oversized)
+    closed = request(process, output, 13, "tools/call", {"name": "close_scope", "arguments": {"scopeId": scope_id}})
+    assert closed["structuredContent"] == {"closed": True}
+    expired = query(process, output, 14, scope_id, "employee", ["department"])
+    assert expired["isError"] and expired["structuredContent"] == {"code": "SCOPE_EXPIRED"}
 
 
-def query(process, output, request_id, scope_id, table, columns, filters=None):
+def query(process, output, request_id, scope_id, table, columns, filters=None, limit=100):
     """Mengirim query_data dengan scope dan proyeksi. Contoh: tabel employee memilih nik dan department."""
-    args = {"source": "hr", "table": table, "columns": columns}
+    args = {"source": "hr", "table": table, "columns": columns, "limit": limit}
     if filters is not None:
         args["filters"] = filters
     return request(process, output, request_id, "tools/call", {"name": "query_data",

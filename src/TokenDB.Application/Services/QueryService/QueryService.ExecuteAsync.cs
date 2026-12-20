@@ -9,6 +9,7 @@ public sealed partial class QueryService
     /// <summary>Membatasi waktu dan ukuran, mengolah setiap baris, lalu memeriksa scope kembali. Contoh: respons terlalu besar ditolak tanpa mengirim sebagian data.</summary>
     public async Task<QueryResult> ExecuteAsync(ScopeRequest scope, QueryInput input, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var query = BuildReadQuery(scope, input);
         var adapter = adapters.Get(query.Source.Provider);
         if (adapter is not IReadQueryAdapter reader) throw new ScopeException("QUERY_UNAVAILABLE");

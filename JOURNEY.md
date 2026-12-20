@@ -58,9 +58,9 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Build lulus tanpa warning, 14 tes unit lulus, dan smoke sintetis lulus. `python tests/smoke_mcp.py --live` lulus di SQL Server 2022 Docker dengan akun terbatas pada dua view: token konsisten lintas tabel dan filter lanjutan memilih satu baris, sedangkan filter NIK literal ditolak. Kontainer dihapus.
 - Batas respons diterapkan pada payload hasil terstruktur. Pembatasan alokasi per sel, audit, dan pengujian pembatalan/kuota lebih lanjut masuk Fase 4.
 
-## Fase 4 — Hardening dan audit (checkpoint)
+## Fase 4 — Hardening dan audit
 
 - Menambahkan audit `query_data` ke stderr. Peristiwa hanya memuat ID permintaan buatan server, hasil, versi kebijakan, jumlah baris, dan durasi. Stdout tetap khusus MCP. Smoke live diperbarui untuk memeriksa bentuk audit dan absennya nilai canary.
 - SQL Server kini membaca sel teks/biner secara terbatas sebelum membuat hasil: maksimum 16.384 karakter atau 65.536 byte per sel. Tipe skalar dibatasi ke daftar yang dikenal.
-- Verifikasi terakhir: build tanpa warning, 14 tes unit lulus, smoke MCP sintetis lulus. Smoke SQL Server live terakhir lulus pada Fase 3; perubahan fase ini belum diverifikasi live.
-- Belum selesai: tes live batas sel/ukuran respons dan audit, pembatalan, rate/concurrency limit, serta uji revokasi saat permintaan aktif. Langkah berikutnya: jalankan fixture Docker dengan canary dan sel besar, lalu selesaikan kontrol serta tes yang tersisa sebelum Fase 5.
+- `query_data` dibatasi 4 eksekusi paralel dan 60 penerimaan per jendela bergulir 1 menit per proses stdio, tanpa antrean. `close_scope` menghapus mapping; pemeriksaan scope terakhir menahan hasil jika scope dicabut saat membaca. Katalog lokal tetap immutable hingga restart; pembaruan kebijakan lintas proses masuk roadmap transport remote.
+- Verifikasi: build tanpa warning, 17 tes unit lulus termasuk pembatalan dan penutupan scope saat pembacaan, smoke sintetis lulus. `powershell -NoProfile -File tests/sqlserver_docker.ps1` lulus dengan fixture sintetis: batas per sel, batas payload 2 MiB, scope tertutup, serta audit tanpa canary. Kontainer dihapus.

@@ -25,6 +25,15 @@
             { "name": "employee_nik", "action": "TOKENIZE", "group": "NIK" },
             { "name": "status", "action": "ALLOW" }
           ]
+        },
+        {
+          "id": "payload_limits",
+          "schema": "dbo",
+          "name": "approved_payload_limits",
+          "columns": [
+            { "name": "kind", "action": "ALLOW" },
+            { "name": "payload", "action": "ALLOW" }
+          ]
         }
       ]
     }

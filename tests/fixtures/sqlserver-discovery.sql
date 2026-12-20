@@ -20,4 +20,9 @@ INSERT dbo.synthetic_attendance (employee_nik, status) VALUES
 GO
 CREATE VIEW dbo.approved_attendance AS SELECT employee_nik, status FROM dbo.synthetic_attendance;
 GO
--- Grant the dedicated test database user SELECT only on dbo.approved_employee and dbo.approved_attendance.
+CREATE VIEW dbo.approved_payload_limits AS
+    SELECT CONVERT(nvarchar(20), 'large_cell') AS kind, REPLICATE(CONVERT(nvarchar(max), 'CELL_CANARY'), 2000) AS payload
+    UNION ALL
+    SELECT CONVERT(nvarchar(20), 'large_result'), REPLICATE(CONVERT(nvarchar(max), 'x'), 16384)
+    FROM GENERATE_SERIES(1, 200);
+GO
