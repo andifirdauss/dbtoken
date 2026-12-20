@@ -22,6 +22,7 @@ try
     builder.Services.AddSingleton<IAdapterRegistry, AdapterRegistry>();
     builder.Services.AddScoped<IDiscoveryService, DiscoveryService>();
     builder.Services.AddScoped<IQueryService, QueryService>();
+    builder.Services.AddSingleton<IQueryAuditSink, StderrQueryAuditSink>();
     builder.Services.AddSingleton(new AnalysisAccess("local-stdio", "local", catalog.Sources.Select(s => s.Id).ToArray(), catalog.PolicyVersion));
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddSingleton(new TokenStoreLimits());

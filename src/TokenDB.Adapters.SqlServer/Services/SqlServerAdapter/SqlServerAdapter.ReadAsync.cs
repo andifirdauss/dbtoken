@@ -20,7 +20,7 @@ public sealed partial class SqlServerAdapter
         {
             var row = new object?[query.Columns.Count];
             for (var i = 0; i < row.Length; i++)
-                row[i] = await reader.IsDBNullAsync(i, cancellationToken) ? null : await reader.GetFieldValueAsync<object>(i, cancellationToken);
+                row[i] = await ReadCellAsync(reader, i, cancellationToken);
             yield return row;
         }
     }

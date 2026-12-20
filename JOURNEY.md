@@ -57,3 +57,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - MVP filter fase ini memakai `eq` pada `varchar` dan `nvarchar`. SQL Server memakai perbandingan biner dan pemeriksaan panjang byte supaya aturan spasi, kapitalisasi, dan nol di depan cocok dengan pemetaan string persis. Filter literal hanya untuk `ALLOW`; kolom `REDACT` tidak dibaca nilainya. Query tanpa pagination tidak menjanjikan urutan baris.
 - Build lulus tanpa warning, 14 tes unit lulus, dan smoke sintetis lulus. `python tests/smoke_mcp.py --live` lulus di SQL Server 2022 Docker dengan akun terbatas pada dua view: token konsisten lintas tabel dan filter lanjutan memilih satu baris, sedangkan filter NIK literal ditolak. Kontainer dihapus.
 - Batas respons diterapkan pada payload hasil terstruktur. Pembatasan alokasi per sel, audit, dan pengujian pembatalan/kuota lebih lanjut masuk Fase 4.
+
+## Fase 4 — Hardening dan audit (checkpoint)
+
+- Menambahkan audit `query_data` ke stderr. Peristiwa hanya memuat ID permintaan buatan server, hasil, versi kebijakan, jumlah baris, dan durasi. Stdout tetap khusus MCP. Smoke live diperbarui untuk memeriksa bentuk audit dan absennya nilai canary.
+- SQL Server kini membaca sel teks/biner secara terbatas sebelum membuat hasil: maksimum 16.384 karakter atau 65.536 byte per sel. Tipe skalar dibatasi ke daftar yang dikenal.
+- Verifikasi terakhir: build tanpa warning, 14 tes unit lulus, smoke MCP sintetis lulus. Smoke SQL Server live terakhir lulus pada Fase 3; perubahan fase ini belum diverifikasi live.
+- Belum selesai: tes live batas sel/ukuran respons dan audit, pembatalan, rate/concurrency limit, serta uji revokasi saat permintaan aktif. Langkah berikutnya: jalankan fixture Docker dengan canary dan sel besar, lalu selesaikan kontrol serta tes yang tersisa sebelum Fase 5.

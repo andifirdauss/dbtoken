@@ -77,7 +77,16 @@ def main():
                 assert "SECRET_CANARY" not in json.dumps(description)
             process.stdin.close()
             assert process.wait(timeout=5) == 0
-            assert not process.stderr.read(), "Host wrote unexpected stderr output"
+            audit_lines = process.stderr.read().splitlines()
+            if live:
+                assert len(audit_lines) == 3
+                for line, outcome, rows in zip(audit_lines, [1, 1, 0], [2, 1, 0], strict=True):
+                    item = json.loads(line)
+                    assert set(item) == {"requestId", "outcome", "policyVersion", "rowCount", "durationMs"}
+                    assert item["outcome"] == outcome and item["rowCount"] == rows
+                    assert "001234567890123" not in line
+            else:
+                assert not audit_lines, "Host wrote unexpected stderr output"
         finally:
             if process.poll() is None:
                 process.kill()
