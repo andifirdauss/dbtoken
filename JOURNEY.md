@@ -96,3 +96,8 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - Panel HTTPS `/admin` membaca dan memvalidasi rancangan melalui API dengan klaim admin. Hanya metadata nonrahasia yang ditampilkan. Aktivasi kebijakan tetap lewat deployment agar pergantian versi dan invalidasi scope dapat dikoordinasikan. `filterEnabled: false` menonaktifkan predikat tanpa mengubah izin proyeksi.
 - Verifikasi: build tanpa warning; 30 tes lulus dengan Redis Docker; smoke MCP sintetis dan smoke live ketiga provider lulus. Proyeksi SQL mengembalikan token yang sama dengan query terstruktur. Uji HTTPS dua host lulus, termasuk respons admin `401`/`403`, validasi versi, dan bukti bahwa validasi tidak mengubah kebijakan aktif.
 - Roadmap selesai dalam subset yang didokumentasikan. Lineage ekspresi kompleks, aktivasi kebijakan langsung dari UI, dan batching Redis tidak diaktifkan.
+
+## Dokumentasi instalasi
+
+- README sekarang menjelaskan instalasi dari source, publikasi Release, katalog tiga provider, konfigurasi klien MCP, dan contoh filter token lintas tabel. Output `artifacts/` diabaikan Git. Contoh konfigurasi klien tidak memuat connection string.
+- Verifikasi: publikasi ke `artifacts/host` dan inisialisasi MCP dari DLL hasil publikasi berhasil. Build tanpa warning; 28 tes lulus, 2 tes Redis dilewati tanpa fixture Docker; smoke stdio sintetis lulus.

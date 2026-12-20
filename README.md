@@ -1,32 +1,111 @@
 # TokenDB
 
-Gateway MCP untuk SQL Server, MariaDB, dan Oracle. `list_sources`, `list_tables`, dan `describe_table` menyediakan discovery; `create_scope` dan `query_data` menyediakan query terstruktur dengan token lokal.
+TokenDB adalah gateway **Model Context Protocol (MCP)** yang memberi klien AI akses baca ke tabel dan view yang disetujui di **SQL Server, MariaDB, dan Oracle**. Nilai sensitif dapat diganti dengan token seperti `NIK_1`. Jika dua kolom dalam sumber yang sama memakai grup `NIK`, nilai asli yang sama mendapat token yang sama dalam satu scope. Klien dapat memakai token itu untuk kueri lanjutan tanpa menerima nilai aslinya.
 
-## Jalankan lokal
+Tokenisasi adalah pseudonimisasi: token masih menunjukkan bahwa dua nilai sama. Batasi akses sesuai kebutuhan, gunakan akun database baca-saja, dan setel `ALLOW` hanya untuk data yang boleh diterima klien.
 
-1. Pasang SDK .NET 10.0.400 atau yang lebih baru dalam seri .NET 10. Jalankan `dotnet build TokenDB.slnx`.
-2. Salin `config/catalog.example.json` ke `config/catalog.local.json`. Sesuaikan ID, tabel/view, kolom yang diizinkan, dan nama variabel rahasia. Isi `TOKENDB_CATALOG_PATH` dengan path absolut file lokal. Tanpa variabel ini, daftar sumber kosong.
-3. Atur connection string sebagai environment klien MCP yang meluncurkan host, misalnya `TOKENDB_DB_HR`. Gunakan akun database yang hanya memiliki `SELECT` pada view/tabel yang disetujui. `ApplicationIntent=ReadOnly` adalah petunjuk routing, bukan pengganti grant database.
-4. Konfigurasikan klien MCP dengan command `dotnet` dan satu argumen: path absolut ke `src/TokenDB.Host/bin/Debug/net10.0/TokenDB.Host.dll`. Berikan akses proses ini hanya ke klien lokal yang dipercaya untuk melihat katalog tersebut.
+## Instalasi lokal (MCP stdio)
 
-`list_sources` dan `list_tables` menampilkan izin dari katalog, bukan status koneksi. `describe_table` mencocokkan kolom dengan metadata database. Nama bersifat case-sensitive di gateway. Target di luar daftar izin menghasilkan `NOT_FOUND`; koneksi gagal, tipe `ALLOW` tidak didukung, atau kolom yang disetujui hilang menghasilkan `METADATA_UNAVAILABLE`.
+**Prasyarat:** Git, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) versi `10.0.400` atau feature band .NET 10 yang lebih baru, klien MCP dengan dukungan stdio, dan akses ke salah satu database. Mesin yang hanya menjalankan hasil publikasi memerlukan **ASP.NET Core Runtime 10**. Docker dan Python hanya diperlukan untuk pengujian tertentu.
 
-Panggil `create_scope`, lalu kirim `scopeId` bersama `query` ke `query_data`. Contoh isi `query`: `{"source":"hr","table":"employee","columns":["nik","department"],"limit":100}`. Untuk menindaklanjuti token di tabel `attendance`, tambahkan filter `{"column":"employee_nik","operator":"eq","value":"NIK_1","valueKind":"token"}`. Gunakan token yang benar-benar diterima dari scope yang sama. Tidak ada pengurutan atau pagination. Filter hanya mendukung kesetaraan string persis; kolom `TOKENIZE` tidak menerima nilai asli.
+### 1. Unduh dan build
 
-`execute_sql` mendukung proyeksi sederhana di ketiga provider, misalnya `SELECT nik, department FROM employee`. Pakai ID tabel katalog dan nama kolom persis, tanpa kutip, alias, join, atau ekspresi. Titik koma opsional di SQL Server dan MariaDB; hilangkan untuk Oracle. Untuk filter token, gunakan `query_data`.
+```shell
+git clone https://github.com/andifirdauss/dbtoken.git
+cd dbtoken
+dotnet publish src/TokenDB.Host -c Release -o artifacts/host
+```
 
-## Verifikasi
+Host yang akan dijalankan klien: `artifacts/host/TokenDB.Host.dll`.
+
+### 2. Siapkan katalog dan akun database
+
+Buat akun khusus dengan `SELECT` hanya pada view atau tabel yang akan diakses. Salin katalog contoh sebagai titik awal:
 
 ```powershell
+# Windows PowerShell
+Copy-Item config/catalog.example.json config/catalog.local.json
+```
+
+```sh
+# Linux / macOS
+cp config/catalog.example.json config/catalog.local.json
+```
+
+Pilih `provider`: `SqlServer`, `MariaDb`, atau `Oracle`. Sesuaikan `schema`, `name`, dan nama kolom dengan skema fisik; gunakan kapitalisasi persis. `id` sumber dan tabel adalah nama yang dipakai klien. Hapus entri fixture seperti `payload_limits` dari konfigurasi sendiri. Contoh katalog lengkap untuk tiap provider: [SQL Server](config/catalog.example.json), [MariaDB](tests/fixtures/mariadb-catalog.json), [Oracle](tests/fixtures/oracle-catalog.json).
+
+| Aksi kolom | Perilaku |
+|---|---|
+| `ALLOW` | Mengembalikan nilai asli yang telah disetujui. |
+| `TOKENIZE` | Mengembalikan token. Wajib memiliki `group`, misalnya `NIK`. |
+| `REDACT` | Mengembalikan `null`. |
+| `DENY` atau tidak tercantum | Akses ditolak. |
+
+Gunakan `"filterEnabled": false` untuk melarang filter pada suatu kolom tanpa mengubah izin proyeksi. Setel `secretReference` ke nama variabel environment berawalan `TOKENDB_DB_`, misalnya `TOKENDB_DB_HR`. Simpan connection string di environment proses, bukan di katalog atau Git.
+
+### 3. Hubungkan klien MCP
+
+Di konfigurasi klien yang memakai format `mcpServers`, tambahkan entri berikut. Ganti path dengan path absolut. Sintaks konfigurasi dapat berbeda antar klien.
+
+```json
+{
+  "mcpServers": {
+    "tokendb": {
+      "command": "dotnet",
+      "args": ["C:/proyek/dbtoken/artifacts/host/TokenDB.Host.dll"],
+      "env": {
+        "TOKENDB_TRANSPORT": "stdio",
+        "TOKENDB_CATALOG_PATH": "C:/proyek/dbtoken/config/catalog.local.json"
+      }
+    }
+  }
+}
+```
+
+Pastikan proses yang diluncurkan klien menerima `TOKENDB_DB_HR` atau variabel lain sesuai `secretReference`. Jika klien tidak mewarisi environment, gunakan pengaturan rahasia klien atau mekanisme peluncuran yang memasok variabel tersebut. Setelah memuat ulang klien, jalankan `list_sources`, `list_tables`, lalu `describe_table` untuk memastikan metadata dapat dibaca dari database. `list_sources` yang kosong tanpa `TOKENDB_CATALOG_PATH` adalah perilaku bawaan.
+
+## Contoh penggunaan
+
+1. Panggil `create_scope`; simpan `scopeId` dari hasilnya.
+2. Panggil `query_data` dengan `scopeId` dan `query` berisi `{"source":"hr","table":"employee","columns":["nik","department"]}`. Jika `nik` bertipe `TOKENIZE`, hasilnya berisi token seperti `NIK_1`.
+3. Pakai token yang benar-benar diterima tadi untuk membaca tabel terkait. Contoh argumen `query_data`:
+
+   ```json
+   {
+     "scopeId": "<scopeId dari create_scope>",
+     "query": {
+       "source": "hr",
+       "table": "attendance",
+       "columns": ["employee_nik", "status"],
+       "filters": [{"column": "employee_nik", "operator": "eq", "value": "NIK_1", "valueKind": "token"}],
+       "limit": 100
+     }
+   }
+   ```
+
+4. Panggil `close_scope` dengan `scopeId` yang sama untuk menghapus pemetaan saat selesai.
+
+Filter hanya mendukung kesetaraan teks persis pada tipe yang disetujui. Kolom `TOKENIZE` tidak menerima filter nilai asli. `execute_sql` mendukung proyeksi sederhana seperti `SELECT nik, department FROM employee`, memakai ID tabel katalog. Alias, join, ekspresi, dan klausa filter SQL ditolak. Untuk filter token, gunakan `query_data`.
+
+## Deployment HTTPS
+
+Untuk akses jarak jauh, gunakan endpoint MCP `/mcp` melalui HTTPS, JWT dari issuer tepercaya, serta Redis TLS untuk berbagi scope antar instance. Panel `/admin` menampilkan kebijakan aktif dan memvalidasi draf. Lihat [panduan deployment](docs/deployment.md) untuk variabel environment, klaim JWT, sertifikat, dan alur perubahan kebijakan.
+
+## Verifikasi pengembangan
+
+```shell
 dotnet build TokenDB.slnx
 dotnet test --solution TokenDB.slnx --no-build
 python tests/smoke_mcp.py
 ```
 
-Untuk menguji SQL Server sungguhan, siapkan database sekali pakai dengan `tests/fixtures/sqlserver-discovery.sql`, beri akun tes `SELECT` hanya pada `dbo.approved_employee`, `dbo.approved_attendance`, dan `dbo.approved_payload_limits`, lalu atur `TOKENDB_DB_HR` ke koneksi akun tersebut. Jalankan `python tests/smoke_mcp.py --live`.
+Tes Redis memerlukan fixture Docker dan dilewati pada suite biasa. Di Windows dengan Docker Desktop dalam mode Linux, jalankan skrip berikut setelah build Debug. Skrip menggunakan kontainer sementara dan data sintetis:
 
-Di Windows dengan Docker Desktop Linux aktif, `powershell -NoProfile -File tests/sqlserver_docker.ps1` menyiapkan fixture dan akun baca sementara, menjalankan smoke live, lalu menghapus kontainer.
+```powershell
+powershell -NoProfile -File tests/sqlserver_docker.ps1
+powershell -NoProfile -File tests/mariadb_docker.ps1
+powershell -NoProfile -File tests/oracle_docker.ps1
+powershell -NoProfile -File tests/redis_docker.ps1
+```
 
-Rancangan: [PLAN.md](PLAN.md). Catatan pengembangan: [JOURNEY.md](JOURNEY.md).
-
-[Panduan deployment](docs/deployment.md) · [Baseline benchmark](docs/benchmarks.md)
+[Rancangan](PLAN.md) · [Catatan pengembangan](JOURNEY.md) · [Benchmark](docs/benchmarks.md) · [Lisensi](LICENSE)
