@@ -9,6 +9,7 @@
     <Project Path="src/TokenDB.Host/TokenDB.Host.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TokenDB.Benchmarks/TokenDB.Benchmarks.csproj" />
     <Project Path="tests/TokenDB.UnitTests/TokenDB.UnitTests.csproj" />
   </Folder>
 </Solution>

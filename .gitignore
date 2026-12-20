@@ -4,3 +4,4 @@
 /.vs/
 /.env
 /config/*.local.json
+/BenchmarkDotNet.Artifacts/

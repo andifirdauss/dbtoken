@@ -64,3 +64,10 @@ Catat progres per fase: perubahan, temuan, keputusan beserta alasannya, pendekat
 - SQL Server kini membaca sel teks/biner secara terbatas sebelum membuat hasil: maksimum 16.384 karakter atau 65.536 byte per sel. Tipe skalar dibatasi ke daftar yang dikenal.
 - `query_data` dibatasi 4 eksekusi paralel dan 60 penerimaan per jendela bergulir 1 menit per proses stdio, tanpa antrean. `close_scope` menghapus mapping; pemeriksaan scope terakhir menahan hasil jika scope dicabut saat membaca. Katalog lokal tetap immutable hingga restart; pembaruan kebijakan lintas proses masuk roadmap transport remote.
 - Verifikasi: build tanpa warning, 17 tes unit lulus termasuk pembatalan dan penutupan scope saat pembacaan, smoke sintetis lulus. `powershell -NoProfile -File tests/sqlserver_docker.ps1` lulus dengan fixture sintetis: batas per sel, batas payload 2 MiB, scope tertutup, serta audit tanpa canary. Kontainer dihapus.
+
+## Fase 5 — Baseline benchmark dan deployment
+
+- Menambahkan BenchmarkDotNet 0.15.8 dan pembanding pass-through untuk 5.000 string sintetis pendek dengan scope hangat. Di Intel i5-9400F (6 core), Windows 11, .NET 10.0.16, runtime Release, ShortRun: 14,39 μs pass-through dan 1.004,82 μs tokenisasi, dengan alokasi masing-masing 0 B dan 840.000 B per operasi.
+- Baseline belum menentukan p95/p99 atau kapasitas produksi. Tiga iterasi, satu klien, tanpa DB dan transport. Pengukuran lebih luas dan profiling alokasi dicatat di `docs/benchmarks.md`.
+- Menambahkan panduan publikasi, isolasi proses stdio, grant DB, TLS dan audit pada `docs/deployment.md`. Validasi provider awal menggunakan SQL Server 2022 yang sudah lulus fixture Docker; paritas dua provider lain tetap di Fase 6.
+- Verifikasi: dua benchmark selesai, build tanpa warning, 17 tes lulus, dan publikasi host Release berhasil.

@@ -21,8 +21,10 @@ dotnet test --solution TokenDB.slnx --no-build
 python tests/smoke_mcp.py
 ```
 
-Untuk menguji SQL Server sungguhan, siapkan database sekali pakai dengan `tests/fixtures/sqlserver-discovery.sql`, beri akun tes `SELECT` hanya pada `dbo.approved_employee` dan `dbo.approved_attendance`, lalu atur `TOKENDB_DB_HR` ke koneksi akun tersebut. Jalankan `python tests/smoke_mcp.py --live`.
+Untuk menguji SQL Server sungguhan, siapkan database sekali pakai dengan `tests/fixtures/sqlserver-discovery.sql`, beri akun tes `SELECT` hanya pada `dbo.approved_employee`, `dbo.approved_attendance`, dan `dbo.approved_payload_limits`, lalu atur `TOKENDB_DB_HR` ke koneksi akun tersebut. Jalankan `python tests/smoke_mcp.py --live`.
 
 Di Windows dengan Docker Desktop Linux aktif, `powershell -NoProfile -File tests/sqlserver_docker.ps1` menyiapkan fixture dan akun baca sementara, menjalankan smoke live, lalu menghapus kontainer.
 
 Rancangan: [PLAN.md](PLAN.md). Catatan pengembangan: [JOURNEY.md](JOURNEY.md).
+
+[Panduan deployment](docs/deployment.md) · [Baseline benchmark](docs/benchmarks.md)
